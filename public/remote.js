@@ -728,7 +728,7 @@ function renderQueue() {
           </div>
         </div>
         <div class="song-actions">
-          ${idx > 0 ? `<button class="btn-priority" type="button" data-qact="top" style="flex:1;">⬆️ Hát kế tiếp</button>` : `<div style="flex:1; font-size:0.84rem; color:var(--gold); font-weight:700; padding-left:4px;">⭐ Sẽ phát ngay tiếp theo</div>`}
+          ${idx > 0 ? `<button class="btn-priority" type="button" data-qact="top" style="flex:1; min-width:0; flex-shrink:1;">⬆️ Hát kế tiếp</button>` : `<div style="flex:1; min-width:0; font-size:0.82rem; color:var(--gold); font-weight:700; padding-left:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">⭐ Sẽ phát kế tiếp</div>`}
           ${idx > 0 ? `<button class="btn-icon" type="button" data-qact="up" aria-label="Lên">▲</button>` : ''}
           ${idx < q.length - 1 ? `<button class="btn-icon" type="button" data-qact="down" aria-label="Xuống">▼</button>` : ''}
           <button class="btn-icon danger" type="button" data-qact="remove" aria-label="Xóa">🗑️</button>

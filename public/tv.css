@@ -566,13 +566,86 @@
 }
 
 @media (max-width: 900px) {
+  .tv-body {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .idle-screen {
+    position: relative;
+    min-height: 100dvh;
+    padding: 24px 16px 32px;
+    align-items: flex-start;
+  }
   .idle-content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     text-align: center;
-    gap: 28px;
+    gap: 22px;
+  }
+  .idle-brand {
+    font-size: 0.78rem;
+    padding: 6px 12px;
+    margin-bottom: 14px;
+  }
+  .idle-heading {
+    font-size: 1.9rem;
+    margin-bottom: 12px;
+  }
+  .idle-desc {
+    font-size: 0.95rem;
+    margin: 0 auto 18px;
   }
   .idle-meta,
   .idle-actions {
     justify-content: center;
+    margin-bottom: 16px;
+  }
+  .meta-chip {
+    max-width: 100%;
+    font-size: 0.84rem;
+    padding: 8px 12px;
+    word-break: break-all;
+    text-align: left;
+  }
+  .tv-focus-btn {
+    width: 100%;
+    font-size: 0.95rem;
+    padding: 14px 18px;
+  }
+  .idle-qr-card {
+    padding: 16px;
+    border-radius: 22px;
+  }
+  .idle-qr-frame {
+    width: min(220px, 62vw);
+    height: min(220px, 62vw);
+    padding: 12px;
+  }
+  .idle-qr-caption {
+    font-size: 0.95rem;
+  }
+  .tv-hud {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    padding: 8px 12px;
+    gap: 10px;
+  }
+  .hud-now-title {
+    max-width: 52vw;
+    font-size: 0.88rem;
+  }
+  .hud-next {
+    display: none;
+  }
+  .corner-qr {
+    width: 86px;
+    top: 68px;
+    right: 8px;
+  }
+  .corner-qr img {
+    width: 72px;
+    height: 72px;
   }
 }
