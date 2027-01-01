@@ -199,10 +199,11 @@ function isTvUserAgent(req) {
 }
 
 // ---------------------------------------------------------------------------
-// YouTube Search (Official Data API v3 optional + yt-search + HTML fallback)
+// YouTube Search (Fast Innertube JSON + Official API v3 + yt-search fallback)
 // ---------------------------------------------------------------------------
 const searchCache = new Map();
-const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
+const inFlightSearches = new Map();
+const SEARCH_CACHE_TTL_MS = 30 * 60 * 1000;
 const blockedEmbedIds = new Set(persisted.blockedEmbedIds || []);
 const BEAT_GOC_RE = /(beat\s*g[oố]c|official|mv\s*g[oố]c|b[aả]n\s*g[oố]c)/i;
 
@@ -367,6 +368,92 @@ async function searchViaYouTubeApi(query) {
     .filter((v) => v && (v.seconds === 0 || (v.seconds > 20 && v.seconds < 7200)));
 }
 
+async function searchViaInnertubeJson(query) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept-Language': 'vi-VN,vi;q=0.9,en-US;q=0.8',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+      },
+      body: JSON.stringify({
+        query,
+        params: 'EgIQAQ%3D%3D', // Filter: Videos only (skips channels/playlists/shelves => ~5x smaller & faster!)
+        context: {
+          client: {
+            clientName: 'WEB',
+            clientVersion: '2.20260101.00.00',
+            hl: 'vi',
+            gl: 'VN'
+          }
+        }
+      })
+    });
+    if (!res.ok) throw new Error(`Innertube HTTP ${res.status}`);
+    const data = await res.json();
+    const sections =
+      data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
+    const results = [];
+
+    for (const section of sections) {
+      const items = section?.itemSectionRenderer?.contents || [];
+      for (const item of items) {
+        const vr = item.videoRenderer;
+        if (!vr || !vr.videoId) continue;
+        const durationText = vr.lengthText?.simpleText || '';
+        if (!durationText) continue; // skip live streams
+        const parts = durationText.split(':').map(Number);
+        let seconds = 0;
+        if (parts.length === 2) seconds = parts[0] * 60 + parts[1];
+        else if (parts.length === 3) seconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+        if (seconds <= 20 || seconds >= 7200) continue;
+
+        const title = vr.title?.runs?.map((r) => r.text).join('') || vr.title?.simpleText || 'Karaoke';
+        const channel =
+          vr.ownerText?.runs?.[0]?.text || vr.longBylineText?.runs?.[0]?.text || 'YouTube';
+
+        results.push({
+          videoId: vr.videoId,
+          title,
+          channel,
+          durationText,
+          seconds,
+          thumbnail: `https://i.ytimg.com/vi/${vr.videoId}/hqdefault.jpg`,
+          views: 0
+        });
+        if (results.length >= 20) break;
+      }
+      if (results.length >= 20) break;
+    }
+    return results;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function fetchYouTubeSuggestions(query) {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2000);
+  try {
+    const url = `https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=vi&gl=VN&q=${encodeURIComponent(q)}`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data?.[1]) ? data[1].slice(0, 6) : [];
+  } catch (_) {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function fallbackScrapeYouTube(query) {
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&hl=vi&gl=VN`;
   const res = await fetch(url, {
@@ -465,51 +552,92 @@ async function searchYouTube(rawQuery, mode = 'karaoke') {
     return {
       query: rawQuery,
       effectiveQuery,
+      cached: true,
       items: cached.items.filter((x) => !blockedEmbedIds.has(x.videoId))
     };
   }
 
-  let items = [];
-  if (YOUTUBE_API_KEY) {
-    try {
-      items = await searchViaYouTubeApi(effectiveQuery);
-    } catch (err) {
-      console.warn('[Search] YouTube API v3 lỗi, chuyển sang yt-search:', err.message);
+  // Deduplicate simultaneous identical searches
+  if (inFlightSearches.has(cacheKey)) {
+    const sharedItems = await inFlightSearches.get(cacheKey);
+    return {
+      query: rawQuery,
+      effectiveQuery,
+      items: sharedItems.filter((x) => !blockedEmbedIds.has(x.videoId))
+    };
+  }
+
+  const searchPromise = (async () => {
+    let items = [];
+
+    if (YOUTUBE_API_KEY) {
+      try {
+        items = await searchViaYouTubeApi(effectiveQuery);
+      } catch (err) {
+        console.warn('[Search] YouTube API v3 lỗi, chuyển sang Innertube:', err.message);
+      }
     }
-  }
 
-  if (items.length === 0) {
-    try {
-      const res = await yts({ query: effectiveQuery, hl: 'vi', gl: 'VN' });
-      items = (res.videos || [])
-        .map(normalizeYtsVideo)
-        .filter((v) => v && v.seconds > 20 && v.seconds < 7200)
-        .slice(0, 22);
-    } catch (err) {
-      console.warn('[Search] yt-search lỗi, chuyển sang fallback:', err.message);
+    // Fast path: direct Innertube JSON API (~5x smaller & avoids heavy HTML DOM parsing on free CPU!)
+    if (items.length === 0) {
+      try {
+        items = await searchViaInnertubeJson(effectiveQuery);
+      } catch (err) {
+        console.warn('[Search] Innertube JSON lỗi, chuyển sang yt-search:', err.message);
+      }
     }
-  }
 
-  if (items.length === 0) {
-    try {
-      items = await fallbackScrapeYouTube(effectiveQuery);
-    } catch (err) {
-      console.error('[Search] Fallback cũng lỗi:', err.message);
-      throw new Error('Không thể tìm kiếm trên YouTube lúc này. Thử lại sau vài giây nhé!');
+    // Fallback 1: yt-search
+    if (items.length === 0) {
+      try {
+        const res = await yts({ query: effectiveQuery, hl: 'vi', gl: 'VN' });
+        items = (res.videos || [])
+          .map(normalizeYtsVideo)
+          .filter((v) => v && v.seconds > 20 && v.seconds < 7200)
+          .slice(0, 20);
+      } catch (err) {
+        console.warn('[Search] yt-search lỗi, chuyển sang HTML fallback:', err.message);
+      }
     }
-  }
 
-  if (searchCache.size >= 150) {
-    const oldestKey = searchCache.keys().next().value;
-    searchCache.delete(oldestKey);
-  }
-  searchCache.set(cacheKey, { ts: Date.now(), items });
+    // Fallback 2: HTML regex extraction
+    if (items.length === 0) {
+      try {
+        items = await fallbackScrapeYouTube(effectiveQuery);
+      } catch (err) {
+        console.error('[Search] Tất cả nguồn tìm kiếm đều lỗi:', err.message);
+        throw new Error('Không thể tìm kiếm trên YouTube lúc này. Thử lại sau vài giây nhé!');
+      }
+    }
 
-  return {
-    query: rawQuery,
-    effectiveQuery,
-    items: items.filter((x) => !blockedEmbedIds.has(x.videoId))
-  };
+    if (searchCache.size >= 250) {
+      const oldestKey = searchCache.keys().next().value;
+      searchCache.delete(oldestKey);
+    }
+    searchCache.set(cacheKey, { ts: Date.now(), items });
+    return items;
+  })();
+
+  inFlightSearches.set(cacheKey, searchPromise);
+  try {
+    const items = await searchPromise;
+    return {
+      query: rawQuery,
+      effectiveQuery,
+      items: items.filter((x) => !blockedEmbedIds.has(x.videoId))
+    };
+  } finally {
+    inFlightSearches.delete(cacheKey);
+  }
+}
+
+// Background pre-warm quick categories so tapping any category is instant (~150ms)!
+function prewarmCategories() {
+  CATEGORIES.forEach((cat, idx) => {
+    setTimeout(() => {
+      searchYouTube(cat.query, 'original').catch(() => {});
+    }, 2500 + idx * 650);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -822,6 +950,13 @@ app.get('/api/categories', (_req, res) => {
   res.json({ categories: CATEGORIES });
 });
 
+app.get('/api/suggest', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q || q.length < 2) return res.json({ suggestions: [] });
+  const suggestions = await fetchYouTubeSuggestions(q);
+  res.json({ suggestions });
+});
+
 app.get('/api/search', async (req, res) => {
   const q = String(req.query.q || '').trim();
   const mode = String(req.query.mode || 'karaoke');
@@ -1100,6 +1235,9 @@ function onListening() {
   if (AUTO_OPEN_BROWSER && !IS_CLOUD) {
     exec(`start "" "${dashUrl}/dashboard"`);
   }
+
+  // Pre-warm curated family karaoke categories in background
+  prewarmCategories();
 }
 
 function startServer(portToTry, allowFallback) {
