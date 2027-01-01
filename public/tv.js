@@ -447,10 +447,11 @@ function updateHudVisibility() {
     return;
   }
   const settings = latestState?.tvSettings || { showQrOverlay: true, showHud: true, autoHideHud: true };
-  const hideForPerformance = hudTemporarilyHidden && (isLiteMode || settings.autoHideHud !== false);
-  tvHud.classList.toggle('hidden', !settings.showHud || hideForPerformance);
-  // In Android TV Lite mode, also hide corner QR while video plays so 0 DOM elements overlap video!
-  cornerQr.classList.toggle('hidden', !settings.showQrOverlay || (isLiteMode && hideForPerformance));
+  const hideHud = !settings.showHud || (hudTemporarilyHidden && (isLiteMode || settings.autoHideHud !== false));
+  tvHud.classList.toggle('hidden', hideHud);
+  // Always keep corner QR visible while singing when enabled (default ON), tucking into top-right when HUD hides
+  cornerQr.classList.toggle('hidden', !settings.showQrOverlay);
+  cornerQr.classList.toggle('hud-hidden', hideHud);
 }
 
 function renderState(st) {

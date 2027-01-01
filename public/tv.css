@@ -182,7 +182,7 @@
   font-size: 17px;
 }
 
-/* Compact Corner QR */
+/* Compact Corner QR (always stays visible while singing when enabled; tucks to top-right when HUD hides) */
 .corner-qr {
   position: fixed;
   top: 80px;
@@ -198,6 +198,10 @@
   align-items: center;
   gap: 4px;
   width: 108px;
+}
+
+.corner-qr.hud-hidden {
+  top: 14px;
 }
 
 .corner-qr img {
@@ -769,6 +773,9 @@
     width: 86px;
     top: 66px;
     right: 8px;
+  }
+  .corner-qr.hud-hidden {
+    top: 8px;
   }
   .corner-qr img {
     width: 72px;
