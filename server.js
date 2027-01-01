@@ -973,6 +973,9 @@ app.get('/', (req, res) => {
 app.get('/dashboard', (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
 app.get(['/tv', '/t'], (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'tv.html')));
 app.get(['/remote', '/r'], (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'remote.html')));
+app.get('/apk', (_req, res) => {
+  res.redirect('https://github.com/VietChuu/family-karaoke-box/releases/latest/download/Karaoke-Gia-Dinh-TV.apk');
+});
 
 app.get('/api/info', async (req, res) => {
   try {
