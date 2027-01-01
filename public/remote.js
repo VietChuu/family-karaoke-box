@@ -47,6 +47,10 @@ let lastSearchQuery = '';
 let lastSearchItems = [];
 let isSeeking = false;
 let toastTimer = null;
+let searchAbortController = null;
+let suggestTimer = null;
+const clientSearchCache = new Map();
+const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000;
 
 // Stored user preferences
 let memberName = localStorage.getItem('karaoke_member_name') || 'Cả nhà';
@@ -71,6 +75,14 @@ const customNameInput = document.getElementById('customNameInput');
 const searchForm = document.getElementById('searchForm');
 const searchInput = document.getElementById('searchInput');
 const clearSearchBtn = document.getElementById('clearSearchBtn');
+const voiceBtn = document.getElementById('voiceBtn');
+const voiceHeroBtn = document.getElementById('voiceHeroBtn');
+const suggestDropdown = document.getElementById('suggestDropdown');
+const voiceModal = document.getElementById('voiceModal');
+const voiceStatusTitle = document.getElementById('voiceStatusTitle');
+const voiceLiveTranscript = document.getElementById('voiceLiveTranscript');
+const voiceCancelBtn = document.getElementById('voiceCancelBtn');
+const voiceDoneBtn = document.getElementById('voiceDoneBtn');
 const modeChips = document.getElementById('modeChips');
 const discoverSection = document.getElementById('discoverSection');
 const recentSearchesWrap = document.getElementById('recentSearchesWrap');
@@ -294,15 +306,194 @@ clearRecentBtn.addEventListener('click', () => {
   renderRecentSearches();
 });
 
+function hideSuggestions() {
+  suggestDropdown.classList.add('hidden');
+  suggestDropdown.innerHTML = '';
+}
+
 searchInput.addEventListener('input', () => {
-  clearSearchBtn.classList.toggle('hidden', !searchInput.value.trim());
+  const q = searchInput.value.trim();
+  clearSearchBtn.classList.toggle('hidden', !q);
+  clearTimeout(suggestTimer);
+
+  if (!q || q.length < 2 || q.startsWith('http')) {
+    hideSuggestions();
+    return;
+  }
+
+  suggestTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      const list = data.suggestions || [];
+      if (list.length === 0 || document.activeElement !== searchInput) {
+        hideSuggestions();
+        return;
+      }
+      suggestDropdown.innerHTML = list
+        .map(
+          (item) =>
+            `<button type="button" class="suggest-item" data-s="${escapeHtml(item)}"><span class="s-ic">🔍</span><span>${escapeHtml(item)}</span></button>`
+        )
+        .join('');
+      suggestDropdown.classList.remove('hidden');
+    } catch (_) {}
+  }, 180);
+});
+
+suggestDropdown.addEventListener('click', (e) => {
+  const item = e.target.closest('.suggest-item');
+  if (!item) return;
+  const q = item.dataset.s;
+  hideSuggestions();
+  searchInput.value = q;
+  clearSearchBtn.classList.remove('hidden');
+  searchInput.blur();
+  addRecentSearch(q);
+  runSearch(q, activeMode);
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.search-sticky')) hideSuggestions();
 });
 
 clearSearchBtn.addEventListener('click', () => {
   searchInput.value = '';
   clearSearchBtn.classList.add('hidden');
+  hideSuggestions();
   showDiscoverView();
   searchInput.focus();
+});
+
+// ---------------------------------------------------------------------------
+// Vietnamese Voice Search (Web Speech API)
+// ---------------------------------------------------------------------------
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+let activeRecognition = null;
+let capturedVoiceText = '';
+
+function cleanVoiceQuery(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/^(cho\s+(tôi|mình|em|anh|chị|ba|mẹ)\s+)?(hát|mở|tìm|chọn|bật|phát)\s+(bài\s+hát|bài|nhạc)?\s*/i, '')
+    .replace(/[.,!?]+$/g, '')
+    .trim();
+}
+
+function closeVoiceModal() {
+  voiceModal.classList.add('hidden');
+  voiceBtn.classList.remove('listening');
+  if (activeRecognition) {
+    try { activeRecognition.abort(); } catch (_) {}
+    activeRecognition = null;
+  }
+}
+
+function commitVoiceSearch(text) {
+  const cleaned = cleanVoiceQuery(text);
+  closeVoiceModal();
+  if (!cleaned) {
+    showToast('Chưa nghe rõ tên bài hát, bạn nói lại nhé!');
+    return;
+  }
+  switchTab('search');
+  hideSuggestions();
+  searchInput.value = cleaned;
+  clearSearchBtn.classList.remove('hidden');
+  addRecentSearch(cleaned);
+  runSearch(cleaned, activeMode);
+}
+
+function startVoiceSearch() {
+  if (!SpeechRecognitionAPI) {
+    showToast('Trình duyệt này chưa hỗ trợ micro web — bạn hãy dùng nút micro trên bàn phím điện thoại nhé!', 4000);
+    searchInput.focus();
+    return;
+  }
+  if (!window.isSecureContext && window.location.hostname !== 'localhost') {
+    showToast('Tìm bằng giọng nói cần mở qua link HTTPS online (Render) nhé!', 4000);
+    return;
+  }
+
+  closeVoiceModal();
+  capturedVoiceText = '';
+  voiceStatusTitle.textContent = 'Đang lắng nghe...';
+  voiceLiveTranscript.textContent = 'Hãy nói tên bài hát hoặc ca sĩ (VD: "Duyên phận")';
+  voiceDoneBtn.classList.add('hidden');
+  voiceModal.classList.remove('hidden');
+  voiceBtn.classList.add('listening');
+
+  const rec = new SpeechRecognitionAPI();
+  activeRecognition = rec;
+  rec.lang = 'vi-VN';
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+
+  let finished = false;
+
+  rec.onresult = (event) => {
+    let interim = '';
+    let finalStr = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const text = event.results[i][0]?.transcript || '';
+      if (event.results[i].isFinal) finalStr += text;
+      else interim += text;
+    }
+    const display = (finalStr || interim).trim();
+    if (display) {
+      capturedVoiceText = display;
+      voiceLiveTranscript.textContent = `"${display}"`;
+      voiceDoneBtn.classList.remove('hidden');
+    }
+    if (finalStr.trim() && !finished) {
+      finished = true;
+      commitVoiceSearch(finalStr);
+    }
+  };
+
+  rec.onerror = (event) => {
+    if (finished) return;
+    finished = true;
+    const err = event.error;
+    closeVoiceModal();
+    if (err === 'not-allowed' || err === 'service-not-allowed') {
+      showToast('Vui lòng bấm "Cho phép" quyền Micro cho trình duyệt để dùng giọng nói!', 4000);
+    } else if (err === 'no-speech') {
+      showToast('Chưa nghe thấy giọng nói, bạn bấm micro và thử lại nhé!');
+    } else if (err !== 'aborted') {
+      showToast('Không nhận diện được giọng nói lúc này, bạn thử lại nhé!');
+    }
+  };
+
+  rec.onend = () => {
+    if (!finished) {
+      finished = true;
+      if (capturedVoiceText) {
+        commitVoiceSearch(capturedVoiceText);
+      } else {
+        closeVoiceModal();
+      }
+    }
+  };
+
+  try {
+    rec.start();
+  } catch (_) {
+    closeVoiceModal();
+    showToast('Không mở được micro, bạn thử lại nhé!');
+  }
+}
+
+voiceBtn.addEventListener('click', startVoiceSearch);
+voiceHeroBtn.addEventListener('click', startVoiceSearch);
+voiceCancelBtn.addEventListener('click', closeVoiceModal);
+voiceDoneBtn.addEventListener('click', () => {
+  if (capturedVoiceText) commitVoiceSearch(capturedVoiceText);
+  else closeVoiceModal();
+});
+voiceModal.addEventListener('click', (e) => {
+  if (e.target === voiceModal) closeVoiceModal();
 });
 
 backDiscoverBtn.addEventListener('click', showDiscoverView);
@@ -325,6 +516,7 @@ modeChips.addEventListener('click', (e) => {
 
 searchForm.addEventListener('submit', (e) => {
   e.preventDefault();
+  hideSuggestions();
   const q = searchInput.value.trim();
   if (!q) {
     showDiscoverView();
@@ -337,15 +529,37 @@ searchForm.addEventListener('submit', (e) => {
 
 async function runSearch(query, mode = 'karaoke', displayLabel = null) {
   lastSearchQuery = query;
+  hideSuggestions();
   discoverSection.classList.add('hidden');
   searchResultsSection.classList.remove('hidden');
-  searchLoading.classList.remove('hidden');
   searchError.classList.add('hidden');
+
+  const cacheKey = `${mode}::${query.toLowerCase()}`;
+  const cached = clientSearchCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+    lastSearchItems = cached.items;
+    searchLoading.classList.add('hidden');
+    resultsSummary.textContent = displayLabel
+      ? `${displayLabel} (${lastSearchItems.length} bài)`
+      : `Tìm thấy ${lastSearchItems.length} bài • "${cached.effectiveQuery}"`;
+    renderSongCards(searchResultsList, lastSearchItems);
+    return;
+  }
+
+  if (searchAbortController) {
+    try { searchAbortController.abort(); } catch (_) {}
+  }
+  searchAbortController = new AbortController();
+
+  searchLoading.classList.remove('hidden');
   searchResultsList.innerHTML = '';
-  resultsSummary.textContent = displayLabel ? `Thể loại: ${displayLabel}` : `Đang tìm "${query}"...`;
+  resultsSummary.textContent = displayLabel ? `Đang mở: ${displayLabel}...` : `Đang tìm "${query}"...`;
 
   try {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&mode=${encodeURIComponent(mode)}`);
+    const res = await fetch(
+      `/api/search?q=${encodeURIComponent(query)}&mode=${encodeURIComponent(mode)}`,
+      { signal: searchAbortController.signal }
+    );
     const data = await res.json();
     searchLoading.classList.add('hidden');
 
@@ -361,11 +575,18 @@ async function runSearch(query, mode = 'karaoke', displayLabel = null) {
       return;
     }
 
+    clientSearchCache.set(cacheKey, {
+      ts: Date.now(),
+      items: lastSearchItems,
+      effectiveQuery: data.effectiveQuery
+    });
+
     resultsSummary.textContent = displayLabel
       ? `${displayLabel} (${lastSearchItems.length} bài)`
       : `Tìm thấy ${lastSearchItems.length} bài • "${data.effectiveQuery}"`;
     renderSongCards(searchResultsList, lastSearchItems);
   } catch (err) {
+    if (err.name === 'AbortError') return;
     searchLoading.classList.add('hidden');
     searchError.innerHTML = `<div>⚠️ ${escapeHtml(err.message)}</div>`;
     searchError.classList.remove('hidden');

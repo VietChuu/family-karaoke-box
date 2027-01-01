@@ -44,12 +44,16 @@
             type="search"
             inputmode="search"
             enterkeyhint="search"
-            placeholder="Tìm bài hát, ca sĩ hoặc dán link YouTube..."
+            placeholder="Nói hoặc gõ tên bài hát, ca sĩ..."
             aria-label="Tìm bài hát karaoke"
           />
           <button id="clearSearchBtn" class="clear-btn hidden" type="button" aria-label="Xóa tìm kiếm">✕</button>
+          <button id="voiceBtn" class="voice-btn" type="button" aria-label="Tìm bằng giọng nói" title="Tìm bằng giọng nói tiếng Việt">🎤</button>
           <button class="search-submit" type="submit">Tìm</button>
         </form>
+
+        <!-- Fast live autocomplete suggestions -->
+        <div id="suggestDropdown" class="suggest-dropdown hidden"></div>
 
         <div id="modeChips" class="chip-row" role="group" aria-label="Bộ lọc tìm kiếm">
           <button class="chip active" data-mode="karaoke" type="button">🎤 Karaoke</button>
@@ -63,6 +67,15 @@
 
       <!-- Categories & Recent Searches (shown before searching) -->
       <div id="discoverSection" class="discover-section">
+        <button id="voiceHeroBtn" class="voice-hero-btn" type="button">
+          <span class="voice-hero-icon">🎙️</span>
+          <div class="voice-hero-text">
+            <strong>Tìm bài bằng giọng nói</strong>
+            <small>Bấm rồi nói tên bài hát (VD: "Duyên phận", "Cắt đôi nỗi sầu")</small>
+          </div>
+          <span class="voice-hero-arrow">›</span>
+        </button>
+
         <div id="recentSearchesWrap" class="section-block hidden">
           <div class="section-head">
             <h3>Tìm gần đây</h3>
@@ -85,9 +98,11 @@
           <span id="resultsSummary">Kết quả tìm kiếm</span>
           <button id="backDiscoverBtn" class="text-btn" type="button">← Thể loại</button>
         </div>
-        <div id="searchLoading" class="loading-box hidden">
-          <div class="spinner"></div>
-          <span>Đang tìm bài karaoke trên YouTube...</span>
+        <div id="searchLoading" class="skeleton-list hidden" aria-label="Đang tìm kiếm">
+          <div class="skeleton-card"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
+          <div class="skeleton-card"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
+          <div class="skeleton-card"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
+          <div class="skeleton-card"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
         </div>
         <div id="searchError" class="empty-box hidden"></div>
         <div id="searchResultsList" class="song-list"></div>
@@ -285,6 +300,22 @@
 
   <!-- Toast Notification -->
   <div id="remoteToast" class="remote-toast hidden"></div>
+
+  <!-- Voice Search Listening Modal -->
+  <div id="voiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet voice-sheet">
+      <div class="voice-pulse-wrap">
+        <div class="voice-ring"></div>
+        <div class="voice-mic-circle">🎤</div>
+      </div>
+      <h3 id="voiceStatusTitle">Đang lắng nghe...</h3>
+      <p id="voiceLiveTranscript" class="voice-transcript">Hãy nói tên bài hát hoặc ca sĩ bằng tiếng Việt</p>
+      <div class="voice-modal-actions">
+        <button id="voiceCancelBtn" class="btn-voice-cancel" type="button">Hủy</button>
+        <button id="voiceDoneBtn" class="btn-voice-done hidden" type="button">🔍 Tìm ngay</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Family Member Name Modal -->
   <div id="nameModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
