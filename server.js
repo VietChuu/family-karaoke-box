@@ -15,6 +15,7 @@ let activePort = REQUESTED_PORT || 80;
 const AUTO_OPEN_BROWSER = process.argv.includes('--open');
 const YOUTUBE_API_KEY = String(process.env.YOUTUBE_API_KEY || '').trim();
 const IS_CLOUD = Boolean(process.env.RENDER || process.env.KOYEB_APP_NAME || process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV === 'production');
+const ROOM_INACTIVITY_MS = Math.max(1000, Number(process.env.ROOM_INACTIVITY_MS) || 3 * 60 * 1000);
 
 const DATA_DIR = path.join(__dirname, 'data');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
@@ -668,12 +669,84 @@ function getRoom(rawRoomId) {
       remoteClients: new Set(),
       scoreTimer: null,
       errorRetryTimer: null,
+      inactivityTimer: null,
       lastActivity: Date.now()
     });
   }
   const room = activeRooms.get(roomId);
   room.lastActivity = Date.now();
   return room;
+}
+
+function clearRoomTimers(room) {
+  if (room.scoreTimer) {
+    clearTimeout(room.scoreTimer);
+    room.scoreTimer = null;
+  }
+  if (room.errorRetryTimer) {
+    clearTimeout(room.errorRetryTimer);
+    room.errorRetryTimer = null;
+  }
+}
+
+function clearInactivityTimer(room) {
+  if (room.inactivityTimer) {
+    clearTimeout(room.inactivityTimer);
+    room.inactivityTimer = null;
+  }
+}
+
+function resetRoomToIdle(room, reasonText) {
+  clearRoomTimers(room);
+  clearInactivityTimer(room);
+  const hadContent = Boolean(room.nowPlaying || room.queue.length > 0 || room.pendingScore);
+  room.nowPlaying = null;
+  room.queue = [];
+  room.pendingScore = null;
+  room.player.status = 'idle';
+  room.player.currentTime = 0;
+  room.player.duration = 0;
+  if (hadContent) {
+    broadcastRoomState(room);
+    io.to(channelOf(room.roomId)).emit('tv:loadSong', null);
+    if (reasonText) {
+      io.to(channelOf(room.roomId)).emit('toast', { type: 'info', message: reasonText });
+    }
+    console.log(`[Room:${room.roomId}] Tự động làm mới phòng sau ${Math.round(ROOM_INACTIVITY_MS / 1000)}s không sử dụng.`);
+  }
+}
+
+/**
+ * Keeps the 3-minute inactivity reset timer accurate:
+ * - Active singing (TV connected + player status === 'playing'): timer OFF (never interrupts a song!)
+ * - No TV connected OR player is paused/buffering/idle while room still holds songs:
+ *   starts/refreshes a 3-minute countdown; if still inactive when it fires, clears queue & returns TV to QR screen.
+ */
+function syncRoomInactivityTimer(room, forceRestart = false) {
+  const hasContent = Boolean(room.nowPlaying || room.queue.length > 0 || room.pendingScore);
+  if (!hasContent) {
+    clearInactivityTimer(room);
+    return;
+  }
+
+  const activelyPlayingOnTv = room.tvClients.size > 0 && room.player.status === 'playing';
+  if (activelyPlayingOnTv) {
+    clearInactivityTimer(room);
+    return;
+  }
+
+  if (room.inactivityTimer && !forceRestart) {
+    return;
+  }
+
+  clearInactivityTimer(room);
+  room.inactivityTimer = setTimeout(() => {
+    room.inactivityTimer = null;
+    const stillActive = room.tvClients.size > 0 && room.player.status === 'playing';
+    if (!stillActive) {
+      resetRoomToIdle(room, '⏳ Đã tự làm mới phòng hát sau 3 phút không sử dụng.');
+    }
+  }, ROOM_INACTIVITY_MS);
 }
 
 // Clean up idle empty rooms from RAM after 6 hours
@@ -687,21 +760,11 @@ setInterval(() => {
       room.lastActivity < cutoff
     ) {
       clearRoomTimers(room);
+      clearInactivityTimer(room);
       activeRooms.delete(id);
     }
   }
 }, 30 * 60 * 1000);
-
-function clearRoomTimers(room) {
-  if (room.scoreTimer) {
-    clearTimeout(room.scoreTimer);
-    room.scoreTimer = null;
-  }
-  if (room.errorRetryTimer) {
-    clearTimeout(room.errorRetryTimer);
-    room.errorRetryTimer = null;
-  }
-}
 
 function channelOf(roomId) {
   return `room:${roomId}`;
@@ -753,6 +816,7 @@ function playEntry(room, entry) {
   room.player.status = entry ? 'buffering' : 'idle';
   room.player.currentTime = 0;
   room.player.duration = entry?.seconds || 0;
+  syncRoomInactivityTimer(room, true);
   broadcastRoomState(room);
   io.to(channelOf(room.roomId)).emit('tv:loadSong', entry);
 }
@@ -989,12 +1053,17 @@ io.on('connection', (socket) => {
   if (role === 'tv') room.tvClients.add(socket.id);
   else room.remoteClients.add(socket.id);
 
+  syncRoomInactivityTimer(room, false);
   socket.emit('state:update', getPublicRoomState(room));
   broadcastRoomState(room);
 
   socket.on('disconnect', () => {
     room.tvClients.delete(socket.id);
     room.remoteClients.delete(socket.id);
+    if (role === 'tv' && room.tvClients.size === 0 && room.player.status === 'playing') {
+      room.player.status = 'paused';
+    }
+    syncRoomInactivityTimer(room, role === 'tv' && room.tvClients.size === 0);
     broadcastRoomState(room);
   });
 
@@ -1036,6 +1105,7 @@ io.on('connection', (socket) => {
     if (priority) room.queue.unshift(entry);
     else room.queue.push(entry);
 
+    syncRoomInactivityTimer(room, true);
     broadcastRoomState(room);
     io.to(roomChannel).emit('tv:queueNotice', {
       action: priority ? 'priority' : 'added',
@@ -1099,6 +1169,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('player:command', (cmd = {}) => {
+    syncRoomInactivityTimer(room, true);
     switch (cmd.type) {
       case 'next':
         if (room.nowPlaying && room.player.currentTime >= 15) {
@@ -1188,6 +1259,7 @@ io.on('connection', (socket) => {
 
   socket.on('tv:playerState', (ps = {}) => {
     if (role !== 'tv') return;
+    const prevStatus = room.player.status;
     if (ps.status) room.player.status = ps.status;
     if (typeof ps.currentTime === 'number' && !Number.isNaN(ps.currentTime)) {
       room.player.currentTime = ps.currentTime;
@@ -1197,6 +1269,11 @@ io.on('connection', (socket) => {
     }
     if (typeof ps.volume === 'number') room.player.volume = Math.round(ps.volume);
     if (typeof ps.muted === 'boolean') room.player.muted = ps.muted;
+    if (room.player.status !== prevStatus) {
+      syncRoomInactivityTimer(room, room.player.status !== 'playing');
+    } else if (room.player.status === 'playing') {
+      clearInactivityTimer(room);
+    }
     socket.to(roomChannel).emit('player:sync', room.player);
   });
 
