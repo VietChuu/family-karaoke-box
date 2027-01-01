@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karaoke Music Box Gia Đình</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/common.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 62, 108, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(245, 185, 66, 0.14), transparent 42%),
+        var(--bg-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      display: grid;
+      gap: 22px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 12px 0 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 62, 108, 0.14);
+      border: 1px solid rgba(255, 62, 108, 0.35);
+      color: #ff8aa6;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 4vw, 2.7rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 640px;
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.5rem;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .card small {
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+    }
+
+    .url-box {
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-family: Consolas, monospace;
+      font-size: 1rem;
+      color: var(--gold);
+      word-break: break-all;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .copy-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: background 0.18s;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: var(--accent-grad);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 10px 26px rgba(255, 62, 108, 0.32);
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 1rem;
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .qr-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .qr-frame {
+      background: #fff;
+      padding: 10px;
+      border-radius: 14px;
+      width: 148px;
+      height: 148px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .qr-frame img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .steps {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      display: grid;
+      gap: 8px;
+    }
+
+    .steps strong { color: var(--text-primary); }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.7);
+    }
+    .dot.warn {
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(245, 185, 66, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <div class="badge" id="modeBadge">🎤 Music Box tại nhà • Mạng Wi-Fi &amp; Cloud</div>
+      <h1>Karaoke Gia Đình</h1>
+      <p>Mở màn hình phát trên TV TCL 55C6KS hoặc TV LG, rồi cả nhà quét mã QR trên điện thoại để chọn bài YouTube hát nối tiếp tự động.</p>
+    </section>
+
+    <section class="status-strip">
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span>Máy chủ đang hoạt động</span>
+      </div>
+      <div id="liveStats">📺 TV đang mở: 0 &nbsp;•&nbsp; 📱 Điện thoại kết nối: 0 &nbsp;•&nbsp; 🎵 Hàng chờ: 0</div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div class="card-header">
+          <div class="card-icon">📺</div>
+          <div>
+            <h2>1. Màn hình phát trên TV</h2>
+            <small>Mở trên trình duyệt TV TCL hoặc Laptop nối HDMI</small>
+          </div>
+        </div>
+
+        <div class="url-box">
+          <span id="tvUrlText">Đang lấy địa chỉ mạng...</span>
+          <button class="copy-btn" id="copyTvBtn" type="button">Sao chép</button>
+        </div>
+
+        <ol class="steps">
+          <li>Trên TV <strong>TCL 55C6KS</strong>, mở trình duyệt <strong>BrowseHere</strong> (tải miễn phí trên Google Play, có chặn quảng cáo sẵn) hoặc <strong>TV Bro</strong>.</li>
+          <li>Nhập đúng địa chỉ màu vàng ở trên và <strong>lưu thành dấu trang (Bookmark)</strong> để lần sau mở chỉ với 1 bấm.</li>
+          <li>Bấm <strong>OK</strong> trên remote TV để sẵn sàng phát nhạc toàn màn hình.</li>
+        </ol>
+
+        <a class="btn-primary" id="openTvLink" href="/tv" target="_blank" rel="noopener">
+          📺 Mở Màn hình TV ngay trên thiết bị này
+        </a>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div class="card-icon">📱</div>
+          <div>
+            <h2>2. Chọn bài trên điện thoại</h2>
+            <small>Cả nhà cùng quét mã QR (chung Wi-Fi gia đình)</small>
+          </div>
+        </div>
+
+        <div class="qr-wrap">
+          <div class="qr-frame">
+            <img id="qrImg" alt="Mã QR chọn bài karaoke" />
+          </div>
+          <div style="flex: 1; min-width: 160px; display: grid; gap: 10px;">
+            <div style="color: var(--text-secondary); font-size: 0.92rem;">
+              Mở camera trên <strong>iPhone</strong> hoặc <strong>Android</strong> quét mã này (hoặc quét mã hiển thị trực tiếp trên TV).
+            </div>
+            <div class="url-box" style="font-size: 0.86rem; padding: 10px 12px;">
+              <span id="remoteUrlText">Đang tải...</span>
+              <button class="copy-btn" id="copyRemoteBtn" type="button">Chép</button>
+            </div>
+          </div>
+        </div>
+
+        <a class="btn-secondary" id="openRemoteLink" href="/remote">
+          📱 Mở giao diện Chọn bài trên thiết bị này
+        </a>
+      </article>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const pageParams = new URLSearchParams(window.location.search);
+    const roomId = (pageParams.get('room') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    const roomSuffix = roomId ? `?room=${encodeURIComponent(roomId)}` : '';
+
+    async function loadInfo() {
+      try {
+        const res = await fetch(`/api/info${roomSuffix}`);
+        const info = await res.json();
+        const shortUrl = info.tvShortUrl || info.tvUrl;
+        document.getElementById('tvUrlText').textContent = shortUrl;
+        document.getElementById('remoteUrlText').textContent = info.remoteUrl;
+        document.getElementById('qrImg').src = info.qrDataUrl;
+        document.getElementById('openTvLink').href = `/tv${roomSuffix}`;
+        document.getElementById('openRemoteLink').href = `/remote${roomSuffix}`;
+        if (info.isCloud) {
+          document.getElementById('modeBadge').textContent = '☁️ Music Box Online • Không cần bật máy tính';
+        }
+
+        document.getElementById('copyTvBtn').onclick = () => copyText(shortUrl, 'copyTvBtn');
+        document.getElementById('copyRemoteBtn').onclick = () => copyText(info.remoteUrl, 'copyRemoteBtn');
+      } catch (err) {
+        document.getElementById('tvUrlText').textContent = window.location.origin + '/tv';
+      }
+    }
+
+    function copyText(text, btnId) {
+      const btn = document.getElementById(btnId);
+      navigator.clipboard?.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Đã chép ✓';
+        setTimeout(() => (btn.textContent = old), 1600);
+      });
+    }
+
+    const socket = io({ query: { role: 'dashboard', room: roomId || 'default' } });
+    socket.on('state:update', (st) => {
+      const tv = st.clients?.tvCount || 0;
+      const rm = st.clients?.remoteCount || 0;
+      const q = (st.queue?.length || 0) + (st.nowPlaying ? 1 : 0);
+      document.getElementById('liveStats').innerHTML =
+        `📺 TV đang mở: <strong>${tv}</strong> &nbsp;•&nbsp; 📱 Điện thoại kết nối: <strong>${rm}</strong> &nbsp;•&nbsp; 🎵 Bài trong phòng: <strong>${q}</strong>`;
+    });
+
+    loadInfo();
+  </script>
+</body>
+</html>

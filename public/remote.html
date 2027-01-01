@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080e" />
+  <title>Chọn bài — Karaoke Gia Đình</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/common.css" />
+  <link rel="stylesheet" href="/remote.css" />
+</head>
+<body class="remote-body">
+  <!-- Top App Bar -->
+  <header class="top-bar">
+    <div class="top-brand">
+      <span class="top-logo">🎤</span>
+      <div>
+        <div class="top-title">Karaoke Gia Đình</div>
+        <div id="tvStatusBadge" class="tv-status offline">
+          <span class="status-dot"></span>
+          <span id="tvStatusText">Đang kết nối...</span>
+        </div>
+      </div>
+    </div>
+
+    <button id="profileBtn" class="profile-pill" type="button" title="Đổi tên người chọn bài">
+      <span>👤</span>
+      <span id="profileName">Cả nhà</span>
+      <span class="profile-caret">✎</span>
+    </button>
+  </header>
+
+  <!-- Main Scrollable Content -->
+  <main class="main-view">
+    <!-- TAB 1: SEARCH & PICK SONGS -->
+    <section id="tab-search" class="tab-panel active">
+      <div class="search-sticky">
+        <form id="searchForm" class="search-box" autocomplete="off">
+          <span class="search-icon">🔍</span>
+          <input
+            id="searchInput"
+            type="search"
+            inputmode="search"
+            enterkeyhint="search"
+            placeholder="Tìm bài hát, ca sĩ hoặc dán link YouTube..."
+            aria-label="Tìm bài hát karaoke"
+          />
+          <button id="clearSearchBtn" class="clear-btn hidden" type="button" aria-label="Xóa tìm kiếm">✕</button>
+          <button class="search-submit" type="submit">Tìm</button>
+        </form>
+
+        <div id="modeChips" class="chip-row" role="group" aria-label="Bộ lọc tìm kiếm">
+          <button class="chip active" data-mode="karaoke" type="button">🎤 Karaoke</button>
+          <button class="chip" data-mode="tone-nam" type="button">👨 Tone Nam</button>
+          <button class="chip" data-mode="tone-nu" type="button">👩 Tone Nữ</button>
+          <button class="chip" data-mode="bolero" type="button">🎸 Bolero</button>
+          <button class="chip" data-mode="remix" type="button">⚡ Remix</button>
+          <button class="chip" data-mode="original" type="button">🎬 MV Gốc</button>
+        </div>
+      </div>
+
+      <!-- Categories & Recent Searches (shown before searching) -->
+      <div id="discoverSection" class="discover-section">
+        <div id="recentSearchesWrap" class="section-block hidden">
+          <div class="section-head">
+            <h3>Tìm gần đây</h3>
+            <button id="clearRecentBtn" class="text-btn" type="button">Xóa</button>
+          </div>
+          <div id="recentSearchesRow" class="recent-row"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h3>Chọn nhanh theo thể loại</h3>
+          </div>
+          <div id="categoryGrid" class="category-grid"></div>
+        </div>
+      </div>
+
+      <!-- Search Results -->
+      <div id="searchResultsSection" class="results-section hidden">
+        <div class="results-header">
+          <span id="resultsSummary">Kết quả tìm kiếm</span>
+          <button id="backDiscoverBtn" class="text-btn" type="button">← Thể loại</button>
+        </div>
+        <div id="searchLoading" class="loading-box hidden">
+          <div class="spinner"></div>
+          <span>Đang tìm bài karaoke trên YouTube...</span>
+        </div>
+        <div id="searchError" class="empty-box hidden"></div>
+        <div id="searchResultsList" class="song-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: QUEUE -->
+    <section id="tab-queue" class="tab-panel">
+      <div id="queueNowCard" class="now-card hidden">
+        <div class="now-card-head">
+          <span class="now-tag">● ĐANG HÁT TRÊN TV</span>
+          <span id="queueNowBy" class="now-by"></span>
+        </div>
+        <div class="now-card-body">
+          <img id="queueNowThumb" class="now-thumb" alt="" />
+          <div class="now-meta">
+            <div id="queueNowTitle" class="now-title"></div>
+            <div id="queueNowTime" class="now-time">0:00 / 0:00</div>
+          </div>
+        </div>
+        <div class="now-card-actions" style="grid-template-columns: repeat(2, 1fr);">
+          <button class="ctrl-chip" id="qTogglePlayBtn" type="button">⏯️ Tạm dừng</button>
+          <button class="ctrl-chip accent" id="qNextBtn" type="button">⏭️ Qua bài</button>
+          <button class="ctrl-chip" id="qReplayBtn" type="button">🔁 Hát lại</button>
+          <button class="ctrl-chip" id="qSwapBtn" type="button">🔄 Đổi bản khác</button>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top: 14px;">
+        <h3>Danh sách chờ (<span id="queueCountHeading">0</span>)</h3>
+        <button id="clearQueueBtn" class="text-btn danger hidden" type="button">Xóa hết chờ</button>
+      </div>
+
+      <div id="queueEmpty" class="empty-box">
+        <div class="empty-emoji">🎵</div>
+        <div><strong>Chưa có bài nào trong hàng chờ</strong></div>
+        <p>Chuyển sang mục <strong>Chọn bài</strong> để thêm bài hát cho cả nhà nhé!</p>
+        <button id="goSearchBtn" class="btn-inline" type="button">🔍 Chọn bài ngay</button>
+      </div>
+
+      <div id="queueList" class="song-list"></div>
+    </section>
+
+    <!-- TAB 3: FAVORITES & HISTORY -->
+    <section id="tab-library" class="tab-panel">
+      <div class="segment-control">
+        <button id="segFavBtn" class="seg-btn active" type="button">❤️ Yêu thích (<span id="favCount">0</span>)</button>
+        <button id="segHistBtn" class="seg-btn" type="button">🕒 Lịch sử (<span id="histCount">0</span>)</button>
+      </div>
+
+      <div id="libraryEmpty" class="empty-box hidden"></div>
+      <div id="libraryList" class="song-list"></div>
+    </section>
+
+    <!-- TAB 4: TV REMOTE & SETTINGS -->
+    <section id="tab-remote" class="tab-panel">
+      <div class="remote-card">
+        <div class="remote-now-label">ĐANG PHÁT TRÊN TV</div>
+        <div id="remoteNowTitle" class="remote-now-title">Chưa có bài nào đang phát</div>
+        <div id="remoteNowSinger" class="remote-now-singer">Quét chọn bài ở tab Chọn bài để bắt đầu</div>
+
+        <!-- Seek Slider -->
+        <div class="seek-wrap">
+          <input id="seekSlider" type="range" min="0" max="100" value="0" disabled />
+          <div class="seek-times">
+            <span id="seekCurrent">0:00</span>
+            <span id="seekTotal">0:00</span>
+          </div>
+        </div>
+
+        <!-- Primary Transport Controls -->
+        <div class="transport-row">
+          <button id="remReplayBtn" class="round-btn" type="button" aria-label="Hát lại">
+            <span>🔁</span>
+            <small>Hát lại</small>
+          </button>
+          <button id="remPlayBtn" class="round-btn primary" type="button" aria-label="Phát hoặc tạm dừng">
+            <span id="remPlayIcon">⏸️</span>
+          </button>
+          <button id="remNextBtn" class="round-btn" type="button" aria-label="Qua bài">
+            <span>⏭️</span>
+            <small>Qua bài</small>
+          </button>
+        </div>
+
+        <button id="remSwapBtn" class="ctrl-chip" type="button" style="width: 100%; margin-bottom: 16px;">
+          🔄 Đổi sang bản karaoke / beat khác của bài này
+        </button>
+
+        <!-- Volume Control -->
+        <div class="volume-box">
+          <div class="volume-head">
+            <span>🔊 Âm lượng nhạc trên TV</span>
+            <strong id="volumeValueText">90%</strong>
+          </div>
+          <div class="volume-row">
+            <button id="remMuteBtn" class="vol-btn" type="button" aria-label="Tắt tiếng">🔊</button>
+            <button id="remVolDownBtn" class="vol-btn" type="button" aria-label="Giảm âm lượng">−</button>
+            <input id="volumeSlider" type="range" min="0" max="100" value="90" />
+            <button id="remVolUpBtn" class="vol-btn" type="button" aria-label="Tăng âm lượng">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cheer Reactions -->
+      <div class="remote-card">
+        <div class="card-subhead">🎉 Cổ vũ ca sĩ (bắn hiệu ứng lên TV)</div>
+        <div class="reaction-grid">
+          <button class="react-btn" data-emoji="👏" type="button"><span>👏</span><small>Vỗ tay</small></button>
+          <button class="react-btn" data-emoji="❤️" type="button"><span>❤️</span><small>Thả tim</small></button>
+          <button class="react-btn" data-emoji="🔥" type="button"><span>🔥</span><small>Quá cháy</small></button>
+          <button class="react-btn" data-emoji="🎉" type="button"><span>🎉</span><small>Pháo hoa</small></button>
+        </div>
+      </div>
+
+      <!-- TV Display Settings -->
+      <div class="remote-card">
+        <div class="card-subhead">📺 Cài đặt hiển thị TV</div>
+
+        <label class="toggle-row">
+          <div>
+            <strong>Hiện mã QR góc màn hình TV</strong>
+            <small>Để người vào sau quét chọn bài nhanh (tắt nếu sợ che màn hình)</small>
+          </div>
+          <input id="toggleQr" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <strong>Hiện thanh tên bài hát phía trên TV</strong>
+            <small>Hiển thị bài đang hát và bài sắp tới</small>
+          </div>
+          <input id="toggleHud" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <strong>Tự ẩn khung chữ khi đang hát (chống lag TV)</strong>
+            <small>Sau 5 giây tự ẩn thanh trên cùng để video YouTube mượt nhất</small>
+          </div>
+          <input id="toggleAutoHide" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <strong>Chấm điểm vui sau mỗi bài hát</strong>
+            <small>Hiện điểm 92–100 &amp; lời khen trong 4 giây trước khi qua bài</small>
+          </div>
+          <input id="toggleScore" type="checkbox" checked />
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mini Now Playing Bar (always accessible above nav) -->
+  <div id="miniBar" class="mini-bar hidden">
+    <div class="mini-progress-track">
+      <div id="miniProgressFill" class="mini-progress-fill"></div>
+    </div>
+    <div class="mini-bar-inner">
+      <div id="miniOpenRemote" class="mini-info">
+        <img id="miniThumb" class="mini-thumb" alt="" />
+        <div class="mini-text">
+          <div id="miniTitle" class="mini-title"></div>
+          <div id="miniSub" class="mini-sub"></div>
+        </div>
+      </div>
+      <div class="mini-actions">
+        <button id="miniPlayBtn" class="mini-btn" type="button" aria-label="Phát hoặc tạm dừng">⏸️</button>
+        <button id="miniNextBtn" class="mini-btn" type="button" aria-label="Qua bài">⏭️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav" aria-label="Điều hướng chính">
+    <button class="nav-item active" data-tab="search" type="button">
+      <span class="nav-icon">🔍</span>
+      <span class="nav-label">Chọn bài</span>
+    </button>
+    <button class="nav-item" data-tab="queue" type="button">
+      <span class="nav-icon">📋</span>
+      <span id="navQueueBadge" class="nav-badge hidden">0</span>
+      <span class="nav-label">Hàng chờ</span>
+    </button>
+    <button class="nav-item" data-tab="library" type="button">
+      <span class="nav-icon">❤️</span>
+      <span class="nav-label">Yêu thích</span>
+    </button>
+    <button class="nav-item" data-tab="remote" type="button">
+      <span class="nav-icon">🎛️</span>
+      <span class="nav-label">Điều khiển</span>
+    </button>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="remoteToast" class="remote-toast hidden"></div>
+
+  <!-- Family Member Name Modal -->
+  <div id="nameModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Ai đang chọn bài vậy?</h3>
+        <button id="closeNameModal" class="icon-close" type="button">✕</button>
+      </div>
+      <p class="modal-sub">Tên của bạn sẽ hiện lên TV khi đến bài bạn chọn cho vui!</p>
+      <div class="preset-names" id="presetNames">
+        <button type="button" data-name="Ba">👨 Ba</button>
+        <button type="button" data-name="Mẹ">👩 Mẹ</button>
+        <button type="button" data-name="Anh">🧑 Anh</button>
+        <button type="button" data-name="Chị">👧 Chị</button>
+        <button type="button" data-name="Em">🧒 Em</button>
+        <button type="button" data-name="Cả nhà">👨‍👩‍👧‍👦 Cả nhà</button>
+      </div>
+      <form id="nameForm" class="name-form">
+        <input id="customNameInput" type="text" maxlength="24" placeholder="Hoặc gõ tên riêng của bạn..." />
+        <button type="submit" class="btn-save-name">Lưu tên</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/remote.js"></script>
+</body>
+</html>
