@@ -1,32 +1,55 @@
+/* Karaoke Gia Đình — Nocturne Lounge Design System (from Stitch DESIGN.md) */
 :root {
-  --bg-deep: #07080e;
-  --bg-surface: #111320;
-  --bg-card: rgba(22, 25, 41, 0.85);
-  --bg-card-solid: #161929;
-  --bg-hover: rgba(255, 255, 255, 0.08);
-  --border: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  /* Tonal Obsidian-Plum Dark Surfaces */
+  --bg: #1e0f11;
+  --surface: #1e0f11;
+  --surface-lowest: #180a0c;
+  --surface-low: #271819;
+  --surface-container: #2b1b1d;
+  --surface-high: #362627;
+  --surface-highest: #423031;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #a5b0c7;
-  --text-muted: #6e7991;
+  /* Ink & Hairline Outlines */
+  --on-surface: #f8dcdd;
+  --on-surface-variant: #e2bec0;
+  --outline: #a9898b;
+  --outline-variant: #5a4042;
 
-  --accent: #ff3e6c;
-  --accent-2: #ff7a45;
-  --accent-grad: linear-gradient(135deg, #ff3e6c 0%, #ff7a45 100%);
-  --gold: #f5b942;
-  --gold-grad: linear-gradient(135deg, #ffd166 0%, #f59e0b 100%);
-  --green: #22c55e;
-  --cyan: #38bdf8;
-  --danger: #ef4444;
+  /* Coral-Rose Primary & Secondary */
+  --primary: #ffb2b8;
+  --on-primary: #67001e;
+  --primary-container: #ff506f;
+  --on-primary-container: #590018;
+  --secondary-container: #822938;
+  --on-secondary-container: #ff9da6;
 
-  --radius-sm: 10px;
+  /* Emerald Tertiary (Live TV & Confirmation) */
+  --tertiary: #5bde8d;
+  --on-tertiary: #00391b;
+  --tertiary-container: #04a65c;
+  --on-tertiary-container: #003016;
+
+  /* Error */
+  --error: #ffb4ab;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+
+  /* Shapes */
+  --radius-sm: 8px;
+  --radius: 12px;
   --radius-md: 16px;
-  --radius-lg: 22px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
   --radius-full: 9999px;
 
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
-  --font-sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-body: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Spline Sans Mono', Consolas, ui-monospace, monospace;
+
+  /* Motion */
+  --ease-tap: ease-out;
+  --dur-tap: 120ms;
 }
 
 *,
@@ -43,19 +66,12 @@ body {
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
-  background: var(--bg-deep);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: 14px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
-}
-
-input[type="search"]::-webkit-search-decoration,
-input[type="search"]::-webkit-search-cancel-button,
-input[type="search"]::-webkit-search-results-button,
-input[type="search"]::-webkit-search-results-decoration {
-  -webkit-appearance: none;
-  appearance: none;
 }
 
 button,
@@ -68,6 +84,7 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+  padding: 0;
 }
 
 a {
@@ -75,27 +92,59 @@ a {
   text-decoration: none;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-/* Custom subtle scrollbar */
+/* Material Symbols Outlined baseline */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: 400;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1 !important;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.material-symbols-outlined.filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.hidden,
+[hidden] {
+  display: none !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--outline-variant);
   border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
 }

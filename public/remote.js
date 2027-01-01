@@ -1,7 +1,24 @@
-/* Mobile Song Picker & Remote Controller (Multi-Room + Persistent Local Favorites) */
+/* Mobile Song Picker & Remote Controller — Nocturne Lounge Design System */
 const urlParams = new URLSearchParams(window.location.search);
-const roomId = (urlParams.get('room') || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24) || 'default';
+const roomId =
+  (urlParams.get('room') || 'default')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 24) || 'default';
 const socket = io({ query: { role: 'remote', room: roomId } });
+
+// Material Symbols mapping for the 8 server categories (replaces emojis cleanly)
+const CATEGORY_ICONS = {
+  hot: 'local_fire_department',
+  bolero: 'music_note',
+  nhacvang: 'radio',
+  songca: 'diversity_3',
+  remix: 'graphic_eq',
+  quehuong: 'park',
+  nhacdo: 'star',
+  thieunhi: 'child_care'
+};
 
 // Local favorites mirror so family favorites survive ephemeral cloud restarts
 let localFavorites = [];
@@ -34,7 +51,7 @@ let appState = {
   nowPlaying: null,
   queue: [],
   player: { status: 'idle', currentTime: 0, duration: 0, volume: 90, muted: false },
-  tvSettings: { showQrOverlay: true, showHud: true, scoringEnabled: true },
+  tvSettings: { showQrOverlay: true, showHud: true, autoHideHud: true, scoringEnabled: true },
   favorites: [],
   history: [],
   clients: { tvCount: 0, remoteCount: 0 }
@@ -43,8 +60,9 @@ let appState = {
 let activeTab = 'search';
 let activeMode = 'karaoke';
 let activeLibraryView = 'favorites';
-let lastSearchQuery = '';
+let inCustomSearch = false;
 let lastSearchItems = [];
+let discoveryItems = [];
 let isSeeking = false;
 let toastTimer = null;
 let searchAbortController = null;
@@ -66,46 +84,29 @@ const tvStatusBadge = document.getElementById('tvStatusBadge');
 const tvStatusText = document.getElementById('tvStatusText');
 const profileBtn = document.getElementById('profileBtn');
 const profileNameEl = document.getElementById('profileName');
-const nameModal = document.getElementById('nameModal');
-const closeNameModal = document.getElementById('closeNameModal');
-const presetNames = document.getElementById('presetNames');
-const nameForm = document.getElementById('nameForm');
-const customNameInput = document.getElementById('customNameInput');
+const searchHeaderChrome = document.getElementById('searchHeaderChrome');
 
 const searchForm = document.getElementById('searchForm');
 const searchInput = document.getElementById('searchInput');
 const clearSearchBtn = document.getElementById('clearSearchBtn');
 const voiceBtn = document.getElementById('voiceBtn');
-const voiceHeroBtn = document.getElementById('voiceHeroBtn');
 const suggestDropdown = document.getElementById('suggestDropdown');
-const voiceModal = document.getElementById('voiceModal');
-const voiceStatusTitle = document.getElementById('voiceStatusTitle');
-const voiceLiveTranscript = document.getElementById('voiceLiveTranscript');
-const voiceCancelBtn = document.getElementById('voiceCancelBtn');
-const voiceDoneBtn = document.getElementById('voiceDoneBtn');
 const modeChips = document.getElementById('modeChips');
+
+const resultsHeading = document.getElementById('resultsHeading');
+const resultsSubtitle = document.getElementById('resultsSubtitle');
+const backDiscoverBtn = document.getElementById('backDiscoverBtn');
+const searchLoading = document.getElementById('searchLoading');
+const searchError = document.getElementById('searchError');
+const searchResultsList = document.getElementById('searchResultsList');
 const discoverSection = document.getElementById('discoverSection');
 const recentSearchesWrap = document.getElementById('recentSearchesWrap');
 const recentSearchesRow = document.getElementById('recentSearchesRow');
 const clearRecentBtn = document.getElementById('clearRecentBtn');
 const categoryGrid = document.getElementById('categoryGrid');
-const searchResultsSection = document.getElementById('searchResultsSection');
-const resultsSummary = document.getElementById('resultsSummary');
-const backDiscoverBtn = document.getElementById('backDiscoverBtn');
-const searchLoading = document.getElementById('searchLoading');
-const searchError = document.getElementById('searchError');
-const searchResultsList = document.getElementById('searchResultsList');
 
-const queueNowCard = document.getElementById('queueNowCard');
-const queueNowThumb = document.getElementById('queueNowThumb');
-const queueNowTitle = document.getElementById('queueNowTitle');
-const queueNowBy = document.getElementById('queueNowBy');
-const queueNowTime = document.getElementById('queueNowTime');
-const qTogglePlayBtn = document.getElementById('qTogglePlayBtn');
-const qReplayBtn = document.getElementById('qReplayBtn');
-const qNextBtn = document.getElementById('qNextBtn');
-const qSwapBtn = document.getElementById('qSwapBtn');
 const queueCountHeading = document.getElementById('queueCountHeading');
+const queueSubtitle = document.getElementById('queueSubtitle');
 const clearQueueBtn = document.getElementById('clearQueueBtn');
 const queueEmpty = document.getElementById('queueEmpty');
 const goSearchBtn = document.getElementById('goSearchBtn');
@@ -118,6 +119,8 @@ const histCountEl = document.getElementById('histCount');
 const libraryEmpty = document.getElementById('libraryEmpty');
 const libraryList = document.getElementById('libraryList');
 
+const remoteNowThumb = document.getElementById('remoteNowThumb');
+const remoteThumbPlaceholder = document.getElementById('remoteThumbPlaceholder');
 const remoteNowTitle = document.getElementById('remoteNowTitle');
 const remoteNowSinger = document.getElementById('remoteNowSinger');
 const seekSlider = document.getElementById('seekSlider');
@@ -129,26 +132,49 @@ const remPlayIcon = document.getElementById('remPlayIcon');
 const remNextBtn = document.getElementById('remNextBtn');
 const remSwapBtn = document.getElementById('remSwapBtn');
 const remMuteBtn = document.getElementById('remMuteBtn');
+const remMuteIcon = document.getElementById('remMuteIcon');
 const remVolDownBtn = document.getElementById('remVolDownBtn');
 const remVolUpBtn = document.getElementById('remVolUpBtn');
 const volumeSlider = document.getElementById('volumeSlider');
 const volumeValueText = document.getElementById('volumeValueText');
+
 const toggleQr = document.getElementById('toggleQr');
 const toggleHud = document.getElementById('toggleHud');
 const toggleAutoHide = document.getElementById('toggleAutoHide');
 const toggleScore = document.getElementById('toggleScore');
 
-const miniBar = document.getElementById('miniBar');
+const miniBarWrap = document.getElementById('miniBarWrap');
 const miniProgressFill = document.getElementById('miniProgressFill');
 const miniOpenRemote = document.getElementById('miniOpenRemote');
 const miniThumb = document.getElementById('miniThumb');
 const miniTitle = document.getElementById('miniTitle');
 const miniSub = document.getElementById('miniSub');
 const miniPlayBtn = document.getElementById('miniPlayBtn');
+const miniPlayIcon = document.getElementById('miniPlayIcon');
 const miniNextBtn = document.getElementById('miniNextBtn');
+
+const controlsSheet = document.getElementById('controlsSheet');
+const closeControlsSheet = document.getElementById('closeControlsSheet');
+const sheetReplayBtn = document.getElementById('sheetReplayBtn');
+const sheetSwapBtn = document.getElementById('sheetSwapBtn');
+const sheetFullRemoteBtn = document.getElementById('sheetFullRemoteBtn');
+const sheetSkipBtn = document.getElementById('sheetSkipBtn');
+
+const voiceModal = document.getElementById('voiceModal');
+const voiceStatusTitle = document.getElementById('voiceStatusTitle');
+const voiceLiveTranscript = document.getElementById('voiceLiveTranscript');
+const voiceCancelBtn = document.getElementById('voiceCancelBtn');
+const voiceDoneBtn = document.getElementById('voiceDoneBtn');
+
+const nameModal = document.getElementById('nameModal');
+const closeNameModal = document.getElementById('closeNameModal');
+const presetNames = document.getElementById('presetNames');
+const nameForm = document.getElementById('nameForm');
+const customNameInput = document.getElementById('customNameInput');
 
 const navQueueBadge = document.getElementById('navQueueBadge');
 const remoteToast = document.getElementById('remoteToast');
+const remoteToastText = document.getElementById('remoteToastText');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -157,7 +183,7 @@ function formatTime(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
   const m = Math.floor(s / 60);
   const r = s % 60;
-  return `${m}:${String(r).padStart(2, '0')}`;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
 function escapeHtml(str) {
@@ -170,8 +196,8 @@ function escapeHtml(str) {
   }[c]));
 }
 
-function showToast(msg, duration = 2600) {
-  remoteToast.textContent = msg;
+function showToast(msg, duration = 2200) {
+  remoteToastText.textContent = msg;
   remoteToast.classList.remove('hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => remoteToast.classList.add('hidden'), duration);
@@ -189,10 +215,16 @@ function saveMemberName(name) {
 }
 profileNameEl.textContent = memberName;
 
+function setSwitchVisual(btn, checked) {
+  const val = Boolean(checked);
+  btn.setAttribute('aria-checked', String(val));
+  btn.classList.toggle('on', val);
+}
+
 function addRecentSearch(q) {
   const clean = q.trim();
   if (!clean || clean.startsWith('http')) return;
-  recentSearches = [clean, ...recentSearches.filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+  recentSearches = [clean, ...recentSearches.filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
   localStorage.setItem('karaoke_recent_searches', JSON.stringify(recentSearches));
   renderRecentSearches();
 }
@@ -204,7 +236,10 @@ function renderRecentSearches() {
   }
   recentSearchesWrap.classList.remove('hidden');
   recentSearchesRow.innerHTML = recentSearches
-    .map((q) => `<button type="button" class="recent-pill" data-q="${escapeHtml(q)}">🕒 ${escapeHtml(q)}</button>`)
+    .map(
+      (q) =>
+        `<button type="button" class="recent-pill" data-q="${escapeHtml(q)}"><span class="material-symbols-outlined">history</span><span>${escapeHtml(q)}</span></button>`
+    )
     .join('');
 }
 
@@ -217,8 +252,17 @@ function switchTab(tab) {
     el.classList.toggle('active', el.id === `tab-${tab}`);
   });
   document.querySelectorAll('.nav-item').forEach((el) => {
-    el.classList.toggle('active', el.dataset.tab === tab);
+    const isActive = el.dataset.tab === tab;
+    el.classList.toggle('active', isActive);
+    if (isActive) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+    const ic = el.querySelector('.nav-ic');
+    if (ic) ic.classList.toggle('filled', isActive);
   });
+
+  // Search bar & filter chips belong to Chọn bài tab (clean shell parity like Stitch)
+  searchHeaderChrome.classList.toggle('hidden', tab !== 'search');
+  renderPlayerUi();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -231,7 +275,33 @@ goSearchBtn.addEventListener('click', () => {
   searchInput.focus();
 });
 
-miniOpenRemote.addEventListener('click', () => switchTab('remote'));
+// Mini-player tap opens Quick Controls Sheet (progressive disclosure from Stitch!)
+miniOpenRemote.addEventListener('click', () => {
+  controlsSheet.classList.remove('hidden');
+});
+closeControlsSheet.addEventListener('click', () => controlsSheet.classList.add('hidden'));
+controlsSheet.addEventListener('click', (e) => {
+  if (e.target === controlsSheet) controlsSheet.classList.add('hidden');
+});
+sheetReplayBtn.addEventListener('click', () => {
+  sendPlayerCmd({ type: 'replay' });
+  controlsSheet.classList.add('hidden');
+  showToast('Đang phát lại từ đầu');
+});
+sheetSwapBtn.addEventListener('click', () => {
+  sendPlayerCmd({ type: 'swapVersion' });
+  controlsSheet.classList.add('hidden');
+  showToast('Đang tìm bản beat khác...');
+});
+sheetFullRemoteBtn.addEventListener('click', () => {
+  controlsSheet.classList.add('hidden');
+  switchTab('remote');
+});
+sheetSkipBtn.addEventListener('click', () => {
+  sendPlayerCmd({ type: 'next' });
+  controlsSheet.classList.add('hidden');
+  showToast('Đã chuyển sang bài tiếp theo');
+});
 
 // ---------------------------------------------------------------------------
 // Profile Modal
@@ -251,45 +321,79 @@ presetNames.addEventListener('click', (e) => {
   if (!btn) return;
   saveMemberName(btn.dataset.name);
   nameModal.classList.add('hidden');
-  showToast(`👤 Đã đổi tên thành "${btn.dataset.name}"`);
+  showToast(`Đã đổi tên thành ${btn.dataset.name}`);
 });
 
 nameForm.addEventListener('submit', (e) => {
   e.preventDefault();
   saveMemberName(customNameInput.value);
   nameModal.classList.add('hidden');
-  showToast(`👤 Xin chào ${memberName}!`);
+  showToast(`Xin chào ${memberName}`);
 });
 
 // ---------------------------------------------------------------------------
-// Categories & YouTube Search
+// Categories, Initial Hot Picks & Fast YouTube Search
 // ---------------------------------------------------------------------------
-async function loadCategories() {
+async function loadCategoriesAndInitialPicks() {
   try {
     const res = await fetch('/api/categories');
     const data = await res.json();
-    categoryGrid.innerHTML = (data.categories || [])
-      .map(
-        (cat) => `
-        <button class="cat-card" type="button" data-query="${escapeHtml(cat.query)}" data-label="${escapeHtml(cat.label)}">
-          <span class="cat-icon">${cat.icon}</span>
-          <span class="cat-label">${escapeHtml(cat.label)}</span>
-        </button>`
-      )
+    const cats = data.categories || [];
+    categoryGrid.innerHTML = cats
+      .map((cat) => {
+        const iconName = CATEGORY_ICONS[cat.id] || 'music_note';
+        return `
+          <button class="genre-card" type="button" data-query="${escapeHtml(cat.query)}" data-label="${escapeHtml(cat.label)}">
+            <span class="material-symbols-outlined" aria-hidden="true">${iconName}</span>
+            <span class="genre-label">${escapeHtml(cat.label)}</span>
+          </button>`;
+      })
       .join('');
+
+    // Auto-populate "Gợi ý hát nhiều hôm nay" (first 6 pre-warmed hot tracks, just like Stitch!)
+    if (cats[0] && !inCustomSearch) {
+      searchLoading.classList.remove('hidden');
+      try {
+        const sRes = await fetch(`/api/search?q=${encodeURIComponent(cats[0].query)}&mode=original`);
+        const sData = await sRes.json();
+        searchLoading.classList.add('hidden');
+        if (!inCustomSearch && Array.isArray(sData.items) && sData.items.length > 0) {
+          discoveryItems = sData.items.slice(0, 6);
+          lastSearchItems = discoveryItems;
+          renderSongRows(searchResultsList, discoveryItems);
+        }
+      } catch (_) {
+        searchLoading.classList.add('hidden');
+      }
+    }
   } catch (_) {}
 }
-loadCategories();
+loadCategoriesAndInitialPicks();
 renderRecentSearches();
 
+function showDiscoverView() {
+  inCustomSearch = false;
+  resultsHeading.textContent = 'Gợi ý hát nhiều hôm nay';
+  resultsSubtitle.textContent = 'Chạm + để thêm vào hàng chờ, chạm tia sét để ưu tiên';
+  backDiscoverBtn.classList.add('hidden');
+  discoverSection.classList.remove('hidden');
+  searchError.classList.add('hidden');
+  searchLoading.classList.add('hidden');
+  if (discoveryItems.length > 0) {
+    lastSearchItems = discoveryItems;
+    renderSongRows(searchResultsList, discoveryItems);
+  }
+}
+
 categoryGrid.addEventListener('click', (e) => {
-  const card = e.target.closest('.cat-card');
+  const card = e.target.closest('.genre-card');
   if (!card) return;
   const query = card.dataset.query;
   const label = card.dataset.label;
   searchInput.value = label;
   clearSearchBtn.classList.remove('hidden');
   runSearch(query, 'original', label);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 recentSearchesRow.addEventListener('click', (e) => {
@@ -333,7 +437,7 @@ searchInput.addEventListener('input', () => {
       suggestDropdown.innerHTML = list
         .map(
           (item) =>
-            `<button type="button" class="suggest-item" data-s="${escapeHtml(item)}"><span class="s-ic">🔍</span><span>${escapeHtml(item)}</span></button>`
+            `<button type="button" class="suggest-item" data-s="${escapeHtml(item)}"><span class="material-symbols-outlined">search</span><span>${escapeHtml(item)}</span></button>`
         )
         .join('');
       suggestDropdown.classList.remove('hidden');
@@ -354,7 +458,7 @@ suggestDropdown.addEventListener('click', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.search-sticky')) hideSuggestions();
+  if (!e.target.closest('.search-chrome')) hideSuggestions();
 });
 
 clearSearchBtn.addEventListener('click', () => {
@@ -364,6 +468,114 @@ clearSearchBtn.addEventListener('click', () => {
   showDiscoverView();
   searchInput.focus();
 });
+
+backDiscoverBtn.addEventListener('click', () => {
+  searchInput.value = '';
+  clearSearchBtn.classList.add('hidden');
+  showDiscoverView();
+});
+
+modeChips.addEventListener('click', (e) => {
+  const chip = e.target.closest('.filter-chip');
+  if (!chip) return;
+  activeMode = chip.dataset.mode;
+  modeChips.querySelectorAll('.filter-chip').forEach((c) => {
+    const active = c === chip;
+    c.classList.toggle('active', active);
+    c.setAttribute('aria-pressed', String(active));
+  });
+  const currentText = searchInput.value.trim();
+  if (currentText && inCustomSearch) {
+    runSearch(currentText, activeMode);
+  } else {
+    showToast(`Đã chọn bộ lọc ${chip.textContent.trim()}`);
+  }
+});
+
+searchForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  hideSuggestions();
+  const q = searchInput.value.trim();
+  if (!q) {
+    showDiscoverView();
+    return;
+  }
+  searchInput.blur();
+  addRecentSearch(q);
+  runSearch(q, activeMode);
+});
+
+async function runSearch(query, mode = 'karaoke', displayLabel = null) {
+  inCustomSearch = true;
+  hideSuggestions();
+  discoverSection.classList.add('hidden');
+  backDiscoverBtn.classList.remove('hidden');
+  searchError.classList.add('hidden');
+
+  const cacheKey = `${mode}::${query.toLowerCase()}`;
+  const cached = clientSearchCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+    lastSearchItems = cached.items;
+    searchLoading.classList.add('hidden');
+    resultsHeading.textContent = displayLabel || `Kết quả cho "${query}"`;
+    resultsSubtitle.textContent = `Tìm thấy ${lastSearchItems.length} bản karaoke phù hợp`;
+    renderSongRows(searchResultsList, lastSearchItems);
+    return;
+  }
+
+  if (searchAbortController) {
+    try { searchAbortController.abort(); } catch (_) {}
+  }
+  searchAbortController = new AbortController();
+
+  searchLoading.classList.remove('hidden');
+  searchResultsList.innerHTML = '';
+  resultsHeading.textContent = displayLabel || `Đang tìm "${query}"...`;
+  resultsSubtitle.textContent = 'Đang tìm các bản karaoke trên YouTube';
+
+  try {
+    const res = await fetch(
+      `/api/search?q=${encodeURIComponent(query)}&mode=${encodeURIComponent(mode)}`,
+      { signal: searchAbortController.signal }
+    );
+    const data = await res.json();
+    searchLoading.classList.add('hidden');
+
+    if (!res.ok || data.error) {
+      throw new Error(data.error || 'Không tìm được bài hát');
+    }
+
+    lastSearchItems = data.items || [];
+    if (lastSearchItems.length === 0) {
+      searchError.innerHTML = `
+        <div class="empty-icon-circle"><span class="material-symbols-outlined">search_off</span></div>
+        <div class="empty-title">Không tìm thấy bài phù hợp</div>
+        <p class="empty-desc">Thử gõ từ khóa ngắn hơn cho "${escapeHtml(query)}" nhé!</p>`;
+      searchError.classList.remove('hidden');
+      resultsHeading.textContent = displayLabel || `Kết quả cho "${query}"`;
+      resultsSubtitle.textContent = '0 kết quả';
+      return;
+    }
+
+    clientSearchCache.set(cacheKey, {
+      ts: Date.now(),
+      items: lastSearchItems,
+      effectiveQuery: data.effectiveQuery
+    });
+
+    resultsHeading.textContent = displayLabel || `Kết quả cho "${query}"`;
+    resultsSubtitle.textContent = `Tìm thấy ${lastSearchItems.length} bản karaoke • chạm + để thêm`;
+    renderSongRows(searchResultsList, lastSearchItems);
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    searchLoading.classList.add('hidden');
+    searchError.innerHTML = `
+      <div class="empty-icon-circle"><span class="material-symbols-outlined">error_outline</span></div>
+      <div class="empty-title">Lỗi tìm kiếm</div>
+      <p class="empty-desc">${escapeHtml(err.message)}</p>`;
+    searchError.classList.remove('hidden');
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Vietnamese Voice Search (Web Speech API)
@@ -393,7 +605,7 @@ function commitVoiceSearch(text) {
   const cleaned = cleanVoiceQuery(text);
   closeVoiceModal();
   if (!cleaned) {
-    showToast('Chưa nghe rõ tên bài hát, bạn nói lại nhé!');
+    showToast('Chưa nghe rõ tên bài hát, thử lại nhé');
     return;
   }
   switchTab('search');
@@ -406,12 +618,12 @@ function commitVoiceSearch(text) {
 
 function startVoiceSearch() {
   if (!SpeechRecognitionAPI) {
-    showToast('Trình duyệt này chưa hỗ trợ micro web — bạn hãy dùng nút micro trên bàn phím điện thoại nhé!', 4000);
+    showToast('Dùng nút micro trên bàn phím điện thoại nhé', 3200);
     searchInput.focus();
     return;
   }
   if (!window.isSecureContext && window.location.hostname !== 'localhost') {
-    showToast('Tìm bằng giọng nói cần mở qua link HTTPS online (Render) nhé!', 4000);
+    showToast('Tìm giọng nói cần mở qua link HTTPS online', 3200);
     return;
   }
 
@@ -458,22 +670,19 @@ function startVoiceSearch() {
     const err = event.error;
     closeVoiceModal();
     if (err === 'not-allowed' || err === 'service-not-allowed') {
-      showToast('Vui lòng bấm "Cho phép" quyền Micro cho trình duyệt để dùng giọng nói!', 4000);
+      showToast('Hãy cho phép quyền Micro trong trình duyệt', 3500);
     } else if (err === 'no-speech') {
-      showToast('Chưa nghe thấy giọng nói, bạn bấm micro và thử lại nhé!');
+      showToast('Chưa nghe thấy giọng nói, thử lại nhé');
     } else if (err !== 'aborted') {
-      showToast('Không nhận diện được giọng nói lúc này, bạn thử lại nhé!');
+      showToast('Không nhận diện được giọng nói lúc này');
     }
   };
 
   rec.onend = () => {
     if (!finished) {
       finished = true;
-      if (capturedVoiceText) {
-        commitVoiceSearch(capturedVoiceText);
-      } else {
-        closeVoiceModal();
-      }
+      if (capturedVoiceText) commitVoiceSearch(capturedVoiceText);
+      else closeVoiceModal();
     }
   };
 
@@ -481,12 +690,11 @@ function startVoiceSearch() {
     rec.start();
   } catch (_) {
     closeVoiceModal();
-    showToast('Không mở được micro, bạn thử lại nhé!');
+    showToast('Không mở được micro, thử lại nhé');
   }
 }
 
 voiceBtn.addEventListener('click', startVoiceSearch);
-voiceHeroBtn.addEventListener('click', startVoiceSearch);
 voiceCancelBtn.addEventListener('click', closeVoiceModal);
 voiceDoneBtn.addEventListener('click', () => {
   if (capturedVoiceText) commitVoiceSearch(capturedVoiceText);
@@ -496,127 +704,52 @@ voiceModal.addEventListener('click', (e) => {
   if (e.target === voiceModal) closeVoiceModal();
 });
 
-backDiscoverBtn.addEventListener('click', showDiscoverView);
-
-function showDiscoverView() {
-  searchResultsSection.classList.add('hidden');
-  discoverSection.classList.remove('hidden');
-}
-
-modeChips.addEventListener('click', (e) => {
-  const chip = e.target.closest('.chip');
-  if (!chip) return;
-  activeMode = chip.dataset.mode;
-  modeChips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
-  const currentText = searchInput.value.trim();
-  if (currentText && !searchResultsSection.classList.contains('hidden')) {
-    runSearch(currentText, activeMode);
-  }
-});
-
-searchForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  hideSuggestions();
-  const q = searchInput.value.trim();
-  if (!q) {
-    showDiscoverView();
-    return;
-  }
-  searchInput.blur();
-  addRecentSearch(q);
-  runSearch(q, activeMode);
-});
-
-async function runSearch(query, mode = 'karaoke', displayLabel = null) {
-  lastSearchQuery = query;
-  hideSuggestions();
-  discoverSection.classList.add('hidden');
-  searchResultsSection.classList.remove('hidden');
-  searchError.classList.add('hidden');
-
-  const cacheKey = `${mode}::${query.toLowerCase()}`;
-  const cached = clientSearchCache.get(cacheKey);
-  if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
-    lastSearchItems = cached.items;
-    searchLoading.classList.add('hidden');
-    resultsSummary.textContent = displayLabel
-      ? `${displayLabel} (${lastSearchItems.length} bài)`
-      : `Tìm thấy ${lastSearchItems.length} bài • "${cached.effectiveQuery}"`;
-    renderSongCards(searchResultsList, lastSearchItems);
-    return;
-  }
-
-  if (searchAbortController) {
-    try { searchAbortController.abort(); } catch (_) {}
-  }
-  searchAbortController = new AbortController();
-
-  searchLoading.classList.remove('hidden');
-  searchResultsList.innerHTML = '';
-  resultsSummary.textContent = displayLabel ? `Đang mở: ${displayLabel}...` : `Đang tìm "${query}"...`;
-
-  try {
-    const res = await fetch(
-      `/api/search?q=${encodeURIComponent(query)}&mode=${encodeURIComponent(mode)}`,
-      { signal: searchAbortController.signal }
-    );
-    const data = await res.json();
-    searchLoading.classList.add('hidden');
-
-    if (!res.ok || data.error) {
-      throw new Error(data.error || 'Không tìm được bài hát');
-    }
-
-    lastSearchItems = data.items || [];
-    if (lastSearchItems.length === 0) {
-      searchError.innerHTML = `<div>Không tìm thấy bài phù hợp với "<strong>${escapeHtml(query)}</strong>". Thử từ khóa ngắn hơn nhé!</div>`;
-      searchError.classList.remove('hidden');
-      resultsSummary.textContent = '0 kết quả';
-      return;
-    }
-
-    clientSearchCache.set(cacheKey, {
-      ts: Date.now(),
-      items: lastSearchItems,
-      effectiveQuery: data.effectiveQuery
-    });
-
-    resultsSummary.textContent = displayLabel
-      ? `${displayLabel} (${lastSearchItems.length} bài)`
-      : `Tìm thấy ${lastSearchItems.length} bài • "${data.effectiveQuery}"`;
-    renderSongCards(searchResultsList, lastSearchItems);
-  } catch (err) {
-    if (err.name === 'AbortError') return;
-    searchLoading.classList.add('hidden');
-    searchError.innerHTML = `<div>⚠️ ${escapeHtml(err.message)}</div>`;
-    searchError.classList.remove('hidden');
-  }
-}
-
-function renderSongCards(container, items) {
+// ---------------------------------------------------------------------------
+// Scannable Single-Row Song Rendering (Stitch list-trailing-action)
+// ---------------------------------------------------------------------------
+function renderSongRows(container, items) {
   container.innerHTML = items
     .map((song, idx) => {
       const fav = isFavorite(song.videoId);
       return `
-        <article class="song-card" data-idx="${idx}" data-vid="${escapeHtml(song.videoId)}">
-          <div class="song-top">
-            <div class="thumb-wrap">
-              <img src="${escapeHtml(song.thumbnail)}" alt="" loading="lazy" />
-              ${song.durationText ? `<span class="dur-badge">${escapeHtml(song.durationText)}</span>` : ''}
-            </div>
-            <div class="song-info">
-              <div class="song-title">${escapeHtml(song.title)}</div>
-              <div class="song-meta">${escapeHtml(song.channel || 'YouTube')}</div>
-            </div>
+        <li class="song-row" data-idx="${idx}" data-vid="${escapeHtml(song.videoId)}">
+          <div class="row-thumb">
+            <img src="${escapeHtml(song.thumbnail)}" alt="" loading="lazy" />
+            <button
+              type="button"
+              class="thumb-fav-btn ${fav ? 'fav-on' : ''}"
+              data-action="fav"
+              aria-label="Lưu vào yêu thích"
+            >
+              <span class="material-symbols-outlined ${fav ? 'filled' : ''}">favorite</span>
+            </button>
+            ${song.durationText ? `<span class="dur-pill tabular-nums">${escapeHtml(song.durationText)}</span>` : ''}
           </div>
-          <div class="song-actions">
-            <button class="btn-add" type="button" data-action="add">➕ Thêm chờ</button>
-            <button class="btn-priority" type="button" data-action="priority">⚡ Ưu tiên</button>
-            <button class="btn-icon ${fav ? 'fav-on' : ''}" type="button" data-action="fav" aria-label="Yêu thích">
-              ${fav ? '❤️' : '🤍'}
+          <div class="row-info">
+            <span class="row-title">${escapeHtml(song.title)}</span>
+            <span class="row-meta">${escapeHtml(song.channel || 'YouTube')}</span>
+          </div>
+          <div class="row-actions">
+            <button
+              type="button"
+              class="icon-action-btn bolt"
+              data-action="priority"
+              aria-label="Ưu tiên phát kế tiếp"
+              title="Ưu tiên phát kế tiếp"
+            >
+              <span class="material-symbols-outlined">bolt</span>
+            </button>
+            <button
+              type="button"
+              class="icon-action-btn add-btn"
+              data-action="add"
+              aria-label="Thêm vào hàng chờ"
+              title="Thêm vào hàng chờ"
+            >
+              <span class="material-symbols-outlined">add</span>
             </button>
           </div>
-        </article>`;
+        </li>`;
     })
     .join('');
 
@@ -626,8 +759,8 @@ function renderSongCards(container, items) {
 function handleSongListClick(e, container) {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
-  const card = btn.closest('.song-card');
-  const idx = Number(card?.dataset.idx);
+  const row = btn.closest('.song-row');
+  const idx = Number(row?.dataset.idx);
   const song = container._items?.[idx];
   if (!song) return;
 
@@ -636,20 +769,22 @@ function handleSongListClick(e, container) {
     const priority = action === 'priority';
     socket.emit('queue:add', { song, addedBy: memberName, priority }, (ack) => {
       if (ack?.ok) {
-        if (navigator.vibrate) navigator.vibrate(25);
+        if (navigator.vibrate) navigator.vibrate(20);
         if (ack.mode === 'playing') {
-          showToast(`🎤 Đang phát ngay: ${song.title}`);
+          showToast('Đang phát ngay trên TV');
         } else if (ack.mode === 'priority') {
-          showToast(`⚡ Đã đẩy lên hát kế tiếp: ${song.title}`);
+          showToast('Đã ưu tiên phát kế tiếp');
         } else {
-          showToast(`➕ Đã thêm vào hàng chờ: ${song.title}`);
+          const total = (appState.queue?.length || 0) + 1;
+          showToast(`Đã thêm vào hàng chờ (#${total})`);
         }
         if (action === 'add') {
+          const ic = btn.querySelector('.material-symbols-outlined');
           btn.classList.add('added');
-          btn.textContent = '✓ Đã thêm';
+          if (ic) ic.textContent = 'check';
           setTimeout(() => {
             btn.classList.remove('added');
-            btn.textContent = '➕ Thêm chờ';
+            if (ic) ic.textContent = 'add';
           }, 1500);
         }
       }
@@ -672,7 +807,7 @@ function handleSongListClick(e, container) {
     saveLocalFavorites();
     socket.emit('favorite:toggle', song, (ack) => {
       if (ack?.ok) {
-        showToast(ack.isFavorite ? '❤️ Đã lưu vào Yêu thích gia đình' : 'Đã bỏ khỏi Yêu thích');
+        showToast(ack.isFavorite ? 'Đã lưu vào Yêu thích' : 'Đã bỏ khỏi Yêu thích');
       }
       renderLibrary();
       syncFavoriteButtons();
@@ -684,88 +819,87 @@ searchResultsList.addEventListener('click', (e) => handleSongListClick(e, search
 libraryList.addEventListener('click', (e) => handleSongListClick(e, libraryList));
 
 // ---------------------------------------------------------------------------
-// Queue Rendering & Actions
+// Queue Tab Rendering (Stitch RemoteQueue.html)
 // ---------------------------------------------------------------------------
 function renderQueue() {
-  const np = appState.nowPlaying;
   const q = appState.queue || [];
 
-  // Badge on bottom nav
   navQueueBadge.textContent = String(q.length);
   navQueueBadge.classList.toggle('hidden', q.length === 0);
   queueCountHeading.textContent = String(q.length);
   clearQueueBtn.classList.toggle('hidden', q.length === 0);
 
-  if (np) {
-    queueNowCard.classList.remove('hidden');
-    queueNowThumb.src = np.thumbnail;
-    queueNowTitle.textContent = np.title;
-    queueNowBy.textContent = `🎤 ${np.addedBy || 'Gia đình'}`;
-  } else {
-    queueNowCard.classList.add('hidden');
-  }
-
   if (q.length === 0) {
+    queueSubtitle.textContent = 'Chưa có bài hát nào trong hàng chờ';
     queueEmpty.classList.remove('hidden');
+    queueList.classList.add('hidden');
     queueList.innerHTML = '';
     return;
   }
 
+  const totalSecs = q.reduce((acc, item) => acc + (Number(item.seconds) || 240), 0);
+  const approxMins = Math.max(1, Math.round(totalSecs / 60));
+  queueSubtitle.textContent = `~${approxMins} phút • Tự động phát trên TV`;
+
   queueEmpty.classList.add('hidden');
+  queueList.classList.remove('hidden');
   queueList.innerHTML = q
-    .map(
-      (item, idx) => `
-      <article class="song-card" data-id="${escapeHtml(item.id)}">
-        <div class="song-top">
-          <div class="thumb-wrap">
+    .map((item, idx) => {
+      const isNext = idx === 0;
+      const metaParts = [item.addedBy || 'Cả nhà', item.channel || 'YouTube'];
+      if (item.durationText) metaParts.push(item.durationText);
+      return `
+        <li class="song-row ${isNext ? 'queue-next' : ''}" data-id="${escapeHtml(item.id)}">
+          <span class="queue-order mono-text tabular-nums">#${idx + 1}</span>
+          <div class="row-thumb sm">
             <img src="${escapeHtml(item.thumbnail)}" alt="" loading="lazy" />
-            <span class="queue-pos-badge">#${idx + 1}</span>
-            ${item.durationText ? `<span class="dur-badge">${escapeHtml(item.durationText)}</span>` : ''}
           </div>
-          <div class="song-info">
-            <div class="song-title">${escapeHtml(item.title)}</div>
-            <div class="song-meta">🎤 ${escapeHtml(item.addedBy || 'Gia đình')} • ${escapeHtml(item.channel || 'YouTube')}</div>
+          <div class="row-info">
+            <span class="row-title">${escapeHtml(item.title)}</span>
+            <div class="row-meta-line">
+              ${isNext ? `<span class="next-tag">Sẽ phát kế tiếp •</span>` : ''}
+              <span class="row-meta">${escapeHtml(metaParts.join(' • '))}</span>
+            </div>
           </div>
-        </div>
-        <div class="song-actions">
-          ${idx > 0 ? `<button class="btn-priority" type="button" data-qact="top" style="flex:1; min-width:0; flex-shrink:1;">⬆️ Hát kế tiếp</button>` : `<div style="flex:1; min-width:0; font-size:0.82rem; color:var(--gold); font-weight:700; padding-left:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">⭐ Sẽ phát kế tiếp</div>`}
-          ${idx > 0 ? `<button class="btn-icon" type="button" data-qact="up" aria-label="Lên">▲</button>` : ''}
-          ${idx < q.length - 1 ? `<button class="btn-icon" type="button" data-qact="down" aria-label="Xuống">▼</button>` : ''}
-          <button class="btn-icon danger" type="button" data-qact="remove" aria-label="Xóa">🗑️</button>
-        </div>
-      </article>`
-    )
+          <div class="row-actions">
+            ${
+              !isNext
+                ? `<button type="button" class="icon-action-btn top-btn" data-qact="top" aria-label="Đưa lên hát kế tiếp" title="Đưa lên phát kế tiếp"><span class="material-symbols-outlined">vertical_align_top</span></button>`
+                : ''
+            }
+            <button type="button" class="icon-action-btn del-btn" data-qact="remove" aria-label="Xóa khỏi hàng chờ" title="Xóa">
+              <span class="material-symbols-outlined">delete_outline</span>
+            </button>
+          </div>
+        </li>`;
+    })
     .join('');
 }
 
 queueList.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-qact]');
   if (!btn) return;
-  const id = btn.closest('.song-card')?.dataset.id;
+  const id = btn.closest('.song-row')?.dataset.id;
   if (!id) return;
   const act = btn.dataset.qact;
   if (act === 'top') {
     socket.emit('queue:moveTop', { id });
-    showToast('⬆️ Đã đưa lên hát kế tiếp');
-  } else if (act === 'up') {
-    socket.emit('queue:move', { id, direction: 'up' });
-  } else if (act === 'down') {
-    socket.emit('queue:move', { id, direction: 'down' });
+    showToast('Đã đưa lên phát kế tiếp');
   } else if (act === 'remove') {
     socket.emit('queue:remove', { id });
-    showToast('🗑️ Đã xóa khỏi hàng chờ');
+    showToast('Đã xóa khỏi hàng chờ');
   }
 });
 
 clearQueueBtn.addEventListener('click', () => {
   if (confirm('Xóa toàn bộ danh sách bài đang chờ?')) {
     socket.emit('queue:clear');
-    showToast('Đã xóa danh sách chờ');
+    showToast('Đã xóa toàn bộ hàng chờ');
   }
 });
 
 // ---------------------------------------------------------------------------
-// Favorites & History Library
+// Favorites & History Tab
 // ---------------------------------------------------------------------------
 segFavBtn.addEventListener('click', () => {
   activeLibraryView = 'favorites';
@@ -793,44 +927,47 @@ function renderLibrary() {
     libraryEmpty.classList.remove('hidden');
     libraryEmpty.innerHTML =
       activeLibraryView === 'favorites'
-        ? `<div class="empty-emoji">❤️</div><div><strong>Chưa có bài yêu thích nào</strong></div><p>Bấm nút trái tim 🤍 cạnh bài hát để lưu tủ bài của gia đình!</p>`
-        : `<div class="empty-emoji">🕒</div><div><strong>Chưa có lịch sử hát</strong></div><p>Các bài hát gia đình đã hát sẽ tự lưu ở đây để chọn lại nhanh.</p>`;
+        ? `<div class="empty-icon-circle"><span class="material-symbols-outlined">favorite</span></div>
+           <div class="empty-title">Chưa có bài yêu thích</div>
+           <p class="empty-desc">Chạm biểu tượng trái tim trên ảnh bài hát để lưu tủ bài của gia đình</p>`
+        : `<div class="empty-icon-circle"><span class="material-symbols-outlined">history</span></div>
+           <div class="empty-title">Chưa có lịch sử hát</div>
+           <p class="empty-desc">Các bài hát gia đình vừa hát sẽ tự lưu ở đây để chọn lại nhanh</p>`;
     return;
   }
 
   libraryEmpty.classList.add('hidden');
-  renderSongCards(libraryList, items);
+  renderSongRows(libraryList, items);
 }
 
 // ---------------------------------------------------------------------------
-// Player Controls, Mini Bar & Settings
+// Player Controls, Mini-Player & M3 Switches
 // ---------------------------------------------------------------------------
 function renderPlayerUi() {
   const np = appState.nowPlaying;
   const p = appState.player || {};
   const isPlaying = p.status === 'playing';
 
-  // Mini Bar
-  const showMini = Boolean(np);
-  miniBar.classList.toggle('hidden', !showMini);
+  // Hide docked mini-player on Điều khiển tab (full controls already visible, matching Stitch!)
+  const showMini = Boolean(np) && activeTab !== 'remote';
+  miniBarWrap.classList.toggle('hidden', !showMini);
   document.body.classList.toggle('has-mini', showMini);
 
   if (np) {
     miniThumb.src = np.thumbnail;
     miniTitle.textContent = np.title;
-    miniSub.textContent = `🎤 ${np.addedBy || 'Gia đình'} • ${formatTime(p.currentTime)} / ${formatTime(p.duration || np.seconds)}`;
-    miniPlayBtn.textContent = isPlaying ? '⏸️' : '▶️';
+    miniSub.textContent = `${np.addedBy || 'Cả nhà'} • ${formatTime(p.currentTime)} / ${formatTime(p.duration || np.seconds)}`;
+    miniPlayIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
     const pct = p.duration > 0 ? Math.min(100, (p.currentTime / p.duration) * 100) : 0;
     miniProgressFill.style.width = `${pct}%`;
 
-    // Queue tab now card
-    queueNowTime.textContent = `${formatTime(p.currentTime)} / ${formatTime(p.duration || np.seconds)}`;
-    qTogglePlayBtn.textContent = isPlaying ? '⏸️ Tạm dừng' : '▶️ Tiếp tục';
-
-    // Remote tab
+    // Remote Controls Tab
+    remoteNowThumb.src = np.thumbnail;
+    remoteNowThumb.classList.remove('hidden');
+    remoteThumbPlaceholder.classList.add('hidden');
     remoteNowTitle.textContent = np.title;
-    remoteNowSinger.textContent = `🎤 Chọn bởi: ${np.addedBy || 'Gia đình'}`;
-    remPlayIcon.textContent = isPlaying ? '⏸️' : '▶️';
+    remoteNowSinger.textContent = `Chọn bởi: ${np.addedBy || 'Cả nhà'}`;
+    remPlayIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
     seekSlider.disabled = !(p.duration > 0);
     if (!isSeeking) {
       seekSlider.max = Math.max(1, Math.floor(p.duration || np.seconds || 100));
@@ -839,30 +976,32 @@ function renderPlayerUi() {
     seekCurrent.textContent = formatTime(p.currentTime);
     seekTotal.textContent = formatTime(p.duration || np.seconds);
   } else {
+    remoteNowThumb.classList.add('hidden');
+    remoteThumbPlaceholder.classList.remove('hidden');
     remoteNowTitle.textContent = appState.pendingScore
-      ? `🎉 Chấm điểm: ${appState.pendingScore.score} điểm!`
+      ? `Chấm điểm: ${appState.pendingScore.score} điểm!`
       : 'Chưa có bài nào đang phát';
     remoteNowSinger.textContent = appState.pendingScore
       ? appState.pendingScore.message
-      : 'Chọn bài hát ở tab Chọn bài để bắt đầu';
-    remPlayIcon.textContent = '▶️';
+      : 'Chọn bài ở mục Chọn bài để bắt đầu';
+    remPlayIcon.textContent = 'play_arrow';
     seekSlider.disabled = true;
     seekSlider.value = 0;
-    seekCurrent.textContent = '0:00';
-    seekTotal.textContent = '0:00';
+    seekCurrent.textContent = '00:00';
+    seekTotal.textContent = '00:00';
   }
 
   // Volume
   const vol = typeof p.volume === 'number' ? p.volume : 90;
-  volumeSlider.value = vol;
-  volumeValueText.textContent = p.muted ? 'Đã tắt tiếng' : `${vol}%`;
-  remMuteBtn.textContent = p.muted || vol === 0 ? '🔇' : '🔊';
+  volumeSlider.value = String(vol);
+  volumeValueText.textContent = p.muted ? 'Tắt tiếng' : `${vol}%`;
+  remMuteIcon.textContent = p.muted || vol === 0 ? 'volume_off' : 'volume_up';
 
-  // TV Settings toggles
-  toggleQr.checked = appState.tvSettings?.showQrOverlay !== false;
-  toggleHud.checked = appState.tvSettings?.showHud !== false;
-  toggleAutoHide.checked = appState.tvSettings?.autoHideHud !== false;
-  toggleScore.checked = appState.tvSettings?.scoringEnabled !== false;
+  // M3 Switches
+  setSwitchVisual(toggleQr, appState.tvSettings?.showQrOverlay !== false);
+  setSwitchVisual(toggleHud, appState.tvSettings?.showHud !== false);
+  setSwitchVisual(toggleAutoHide, appState.tvSettings?.autoHideHud !== false);
+  setSwitchVisual(toggleScore, appState.tvSettings?.scoringEnabled !== false);
 }
 
 function sendPlayerCmd(cmd) {
@@ -873,35 +1012,21 @@ function sendPlayerCmd(cmd) {
 miniPlayBtn.addEventListener('click', () => sendPlayerCmd({ type: 'togglePlay' }));
 miniNextBtn.addEventListener('click', () => {
   sendPlayerCmd({ type: 'next' });
-  showToast('⏭️ Đã chuyển sang bài tiếp theo');
-});
-
-qTogglePlayBtn.addEventListener('click', () => sendPlayerCmd({ type: 'togglePlay' }));
-qReplayBtn.addEventListener('click', () => {
-  sendPlayerCmd({ type: 'replay' });
-  showToast('🔁 Hát lại từ đầu');
-});
-qNextBtn.addEventListener('click', () => {
-  sendPlayerCmd({ type: 'next' });
-  showToast('⏭️ Đã chuyển bài');
-});
-qSwapBtn.addEventListener('click', () => {
-  sendPlayerCmd({ type: 'swapVersion' });
-  showToast('🔄 Đang tìm bản karaoke khác...');
+  showToast('Đã chuyển sang bài tiếp theo');
 });
 
 remPlayBtn.addEventListener('click', () => sendPlayerCmd({ type: 'togglePlay' }));
 remReplayBtn.addEventListener('click', () => {
   sendPlayerCmd({ type: 'replay' });
-  showToast('🔁 Hát lại từ đầu');
+  showToast('Đang phát lại từ đầu');
 });
 remNextBtn.addEventListener('click', () => {
   sendPlayerCmd({ type: 'next' });
-  showToast('⏭️ Qua bài tiếp theo');
+  showToast('Đã chuyển sang bài tiếp theo');
 });
 remSwapBtn.addEventListener('click', () => {
   sendPlayerCmd({ type: 'swapVersion' });
-  showToast('🔄 Đang tìm bản karaoke khác...');
+  showToast('Đang tìm bản beat khác...');
 });
 
 seekSlider.addEventListener('input', () => {
@@ -930,48 +1055,49 @@ volumeSlider.addEventListener('change', () => {
 });
 
 // Cheer Reactions
-document.querySelectorAll('.react-btn').forEach((btn) => {
+document.querySelectorAll('.cheer-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const emoji = btn.dataset.emoji;
+    const label = btn.dataset.label || 'Cổ vũ';
     if (navigator.vibrate) navigator.vibrate(20);
     socket.emit('tv:reaction', { emoji, sender: memberName });
-    showToast(`Đã gửi ${emoji} lên màn hình TV!`, 1400);
+    showToast(`Đã bắn hiệu ứng ${label} lên TV`, 1600);
   });
 });
 
-// TV Settings
-toggleQr.addEventListener('change', () => {
-  socket.emit('tv:updateSettings', { showQrOverlay: toggleQr.checked });
-});
-toggleHud.addEventListener('change', () => {
-  socket.emit('tv:updateSettings', { showHud: toggleHud.checked });
-});
-toggleAutoHide.addEventListener('change', () => {
-  socket.emit('tv:updateSettings', { autoHideHud: toggleAutoHide.checked });
-});
-toggleScore.addEventListener('change', () => {
-  socket.emit('tv:updateSettings', { scoringEnabled: toggleScore.checked });
-});
+// M3 Pill Switch Handlers
+function bindSwitch(btn, settingKey) {
+  btn.addEventListener('click', () => {
+    const next = btn.getAttribute('aria-checked') !== 'true';
+    setSwitchVisual(btn, next);
+    socket.emit('tv:updateSettings', { [settingKey]: next });
+  });
+}
+bindSwitch(toggleQr, 'showQrOverlay');
+bindSwitch(toggleHud, 'showHud');
+bindSwitch(toggleAutoHide, 'autoHideHud');
+bindSwitch(toggleScore, 'scoringEnabled');
 
 // ---------------------------------------------------------------------------
 // Socket Listeners
 // ---------------------------------------------------------------------------
 function syncFavoriteButtons() {
-  document.querySelectorAll('.song-card[data-vid]').forEach((card) => {
-    const vid = card.dataset.vid;
-    const favBtn = card.querySelector('button[data-action="fav"]');
+  document.querySelectorAll('.song-row[data-vid]').forEach((row) => {
+    const vid = row.dataset.vid;
+    const favBtn = row.querySelector('button[data-action="fav"]');
     if (!favBtn) return;
     const fav = isFavorite(vid);
     favBtn.classList.toggle('fav-on', fav);
-    favBtn.textContent = fav ? '❤️' : '🤍';
+    const ic = favBtn.querySelector('.material-symbols-outlined');
+    if (ic) ic.classList.toggle('filled', fav);
   });
 }
 
 function renderAll() {
   const tvCount = appState.clients?.tvCount || 0;
   tvStatusBadge.classList.toggle('online', tvCount > 0);
-  const roomTag = roomId !== 'default' ? ` (${roomId.toUpperCase()})` : '';
-  tvStatusText.textContent = tvCount > 0 ? `TV đã sẵn sàng${roomTag}` : `Chưa mở màn hình TV${roomTag}`;
+  const roomPrefix = roomId !== 'default' ? `Phòng ${roomId.toUpperCase()} • ` : '';
+  tvStatusText.textContent = tvCount > 0 ? `${roomPrefix}TV Sẵn sàng` : `${roomPrefix}Chưa mở TV`;
 
   renderQueue();
   renderLibrary();
@@ -999,5 +1125,5 @@ socket.on('player:sync', (player) => {
 });
 
 socket.on('toast', ({ message }) => {
-  if (message) showToast(message, 3600);
+  if (message) showToast(message, 3200);
 });

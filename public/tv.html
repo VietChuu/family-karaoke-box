@@ -7,7 +7,7 @@
   <title>Màn hình TV — Karaoke Gia Đình</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600&family=Spline+Sans+Mono:wght@500&family=Material+Symbols+Outlined:wght,FILL@300..600,0..1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/common.css" />
   <link rel="stylesheet" href="/tv.css" />
 </head>
@@ -17,26 +17,30 @@
     <div id="ytPlayerMount"></div>
   </div>
 
-  <!-- Top Non-Intrusive Music Box HUD (keeps bottom 100% clear for karaoke lyrics) -->
+  <!-- Minimal Nocturne Lounge Top TV HUD (zero backdrop-filter for smooth Android TV playback) -->
   <header id="tvHud" class="tv-hud hidden">
     <div class="hud-left">
-      <div class="live-eq" id="liveEq" aria-hidden="true">
-        <span></span><span></span><span></span>
+      <div class="brand-tile sm">
+        <span class="material-symbols-outlined filled" aria-hidden="true">mic</span>
       </div>
       <div class="hud-song-info">
-        <div class="hud-now-label">ĐANG HÁT <span id="hudSingerBadge" class="singer-badge"></span></div>
+        <div class="hud-now-label">
+          <span class="live-dot" id="liveEq"></span>
+          <span>ĐANG PHÁT</span>
+          <span id="hudSingerBadge" class="singer-badge"></span>
+        </div>
         <div id="hudNowTitle" class="hud-now-title">—</div>
       </div>
     </div>
 
     <div class="hud-right">
       <div id="hudNextWrap" class="hud-next">
-        <span class="hud-next-label">TIẾP THEO</span>
-        <span id="hudNextTitle" class="hud-next-title">Chưa có bài chờ</span>
+        <span class="hud-next-label">Tiếp theo:</span>
+        <span id="hudNextTitle" class="hud-next-title">Hàng chờ trống</span>
       </div>
       <div class="hud-queue-pill">
-        <span>Chờ</span>
-        <strong id="hudQueueCount">0</strong>
+        <span class="material-symbols-outlined" aria-hidden="true">queue_music</span>
+        <strong id="hudQueueCount" class="tabular-nums">0</strong>
       </div>
     </div>
   </header>
@@ -44,93 +48,127 @@
   <!-- Compact Corner QR while singing (toggleable from phones) -->
   <aside id="cornerQr" class="corner-qr hidden">
     <img id="cornerQrImg" alt="Quét để chọn bài" />
-    <span>Quét chọn bài</span>
+    <span>Quét QR chọn bài</span>
   </aside>
 
-  <!-- Up-Next 15s Countdown Banner (top-center) -->
+  <!-- Up-Next 15s Banner -->
   <div id="upNextBanner" class="upnext-banner hidden">
-    <span class="upnext-icon">⏭️</span>
-    <div>
+    <span class="material-symbols-outlined upnext-icon" aria-hidden="true">skip_next</span>
+    <div class="upnext-text">
       <div class="upnext-sub">Sắp chuyển sang bài tiếp theo</div>
       <div id="upNextTitle" class="upnext-title"></div>
     </div>
   </div>
 
-  <!-- Queue Notice Toast (top-left below HUD) -->
+  <!-- TV Queue Toast -->
   <div id="tvToast" class="tv-toast hidden"></div>
 
   <!-- Floating Family Cheer Reactions (right edge) -->
   <div id="reactionLayer" class="reaction-layer" aria-hidden="true"></div>
 
-  <!-- Idle Music Box Lounge Screen -->
+  <!-- Idle Lounge Screen (Matched to Stitch TvQrConnect.html) -->
   <section id="idleScreen" class="idle-screen">
-    <div class="idle-ambient"></div>
-    <div class="idle-content">
-      <div class="idle-left">
-        <div class="idle-brand">
-          <span class="brand-dot"></span>
-          <span>KARAOKE MUSIC BOX GIA ĐÌNH</span>
+    <!-- Minimal Top Brand Bar -->
+    <header class="idle-header">
+      <div class="idle-brand-wrap">
+        <div class="brand-tile">
+          <span class="material-symbols-outlined filled" aria-hidden="true">mic</span>
         </div>
-        <h1 class="idle-heading">Quét mã QR để<br /><span>chọn bài hát ngay</span></h1>
-        <p class="idle-desc">
-          Mở camera trên điện thoại (chung Wi-Fi gia đình), chọn bài karaoke YouTube yêu thích. Hát xong hệ thống sẽ tự động chuyển bài tiếp theo.
-        </p>
+        <span class="idle-brand-name">Karaoke Gia Đình</span>
+      </div>
 
-        <div class="idle-meta">
-          <div class="meta-chip">
-            <span class="meta-icon">🌐</span>
-            <span id="idleUrlText">Đang tải địa chỉ...</span>
+      <div class="room-code-pill">
+        <span class="status-dot-green" aria-hidden="true"></span>
+        <span id="idleRoomCodeText" class="mono-text">MÃ PHÒNG: GIA ĐÌNH</span>
+      </div>
+    </header>
+
+    <!-- Main Two-Column TV Lobby -->
+    <main class="idle-main">
+      <div class="idle-grid">
+        <!-- Left Column: Instructions & Single Primary CTA -->
+        <div class="idle-left">
+          <h1 class="idle-heading">Quét mã QR để chọn bài hát ngay</h1>
+
+          <p class="idle-desc">
+            Mở camera trên điện thoại (cùng Wi-Fi gia đình) để tìm bài và thêm vào hàng chờ. Hát xong hệ thống tự động chuyển bài tiếp theo.
+          </p>
+
+          <!-- Status Pills -->
+          <div class="idle-pills">
+            <div class="info-pill">
+              <span class="material-symbols-outlined pill-icon primary" aria-hidden="true">wifi</span>
+              <span id="idleUrlText" class="mono-text">Đang kết nối...</span>
+            </div>
+
+            <div class="info-pill" id="idleDevicePill">
+              <span class="material-symbols-outlined pill-icon" id="idleDeviceIcon" aria-hidden="true">smartphone</span>
+              <span id="idlePhoneCount" class="label-text">Chưa có điện thoại kết nối</span>
+            </div>
           </div>
-          <div class="meta-chip">
-            <span class="meta-icon">📱</span>
-            <span id="idlePhoneCount">0 điện thoại đang kết nối</span>
+
+          <!-- Primary CTA -->
+          <div class="idle-actions">
+            <button id="unlockBtn" class="tv-focus-btn" type="button" autofocus>
+              <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+              <span>Bật âm thanh &amp; Toàn màn hình</span>
+            </button>
+            <div id="readyBadge" class="ready-badge hidden">
+              <span class="material-symbols-outlined filled" aria-hidden="true">check_circle</span>
+              <span>TV đã sẵn sàng phát nhạc</span>
+            </div>
           </div>
         </div>
 
-        <div class="idle-actions">
-          <button id="unlockBtn" class="tv-focus-btn" type="button" autofocus>
-            🎤 Nhấn OK / Click để sẵn sàng âm thanh &amp; toàn màn hình
-          </button>
-          <div id="readyBadge" class="ready-badge hidden">
-            ✓ Phòng hát đã sẵn sàng — Chờ cả nhà chọn bài đầu tiên!
+        <!-- Right Column: High-Contrast Scannable QR Card -->
+        <div class="idle-right">
+          <div class="idle-qr-card">
+            <div class="idle-qr-frame">
+              <img id="idleQrImg" alt="Mã QR Chọn bài Karaoke" />
+            </div>
+            <div class="idle-qr-meta">
+              <span class="idle-qr-caption">Quét bằng Camera điện thoại</span>
+              <span id="idleQrSub" class="idle-qr-sub mono-text">remote</span>
+            </div>
           </div>
         </div>
       </div>
+    </main>
 
-      <div class="idle-right">
-        <div class="idle-qr-card">
-          <div class="idle-qr-frame">
-            <img id="idleQrImg" alt="Mã QR Chọn bài Karaoke" />
-          </div>
-          <div class="idle-qr-caption">Quét bằng Camera điện thoại</div>
-        </div>
-      </div>
-    </div>
+    <!-- Subtle Bottom Footer -->
+    <footer class="idle-footer">
+      <span>Nhấn phím OK trên remote TV hoặc chạm nút để sẵn sàng</span>
+      <span class="mono-text">v2.0 • Nocturne Lounge</span>
+    </footer>
   </section>
 
-  <!-- Autoplay Unlock Prompt (if song started before user pressed OK on TV remote) -->
+  <!-- Autoplay Unlock Prompt -->
   <div id="autoplayPrompt" class="autoplay-prompt hidden">
     <button id="autoplayResumeBtn" class="tv-focus-btn big" type="button">
-      🔊 Nhấn phím OK trên điều khiển TV để phát nhạc
+      <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+      <span>Nhấn phím OK trên điều khiển TV để phát nhạc</span>
     </button>
   </div>
 
   <!-- Fun Score Celebration Overlay between songs -->
   <section id="scoreOverlay" class="score-overlay hidden">
     <div class="score-card">
-      <div class="score-kicker">🎉 KẾT THÚC BÀI HÁT</div>
+      <div class="score-kicker">
+        <span class="material-symbols-outlined filled" aria-hidden="true">emoji_events</span>
+        <span>KẾT THÚC BÀI HÁT</span>
+      </div>
       <div id="scoreSongTitle" class="score-song-title"></div>
       <div id="scoreSinger" class="score-singer"></div>
 
       <div class="score-ring">
-        <span id="scoreNumber" class="score-number">98</span>
+        <span id="scoreNumber" class="score-number tabular-nums">98</span>
         <span class="score-unit">ĐIỂM</span>
       </div>
 
-      <div id="scoreMessage" class="score-message">Tuyệt đỉnh! Giọng ca vàng của gia đình! 🏆</div>
+      <div id="scoreMessage" class="score-message">Tuyệt đỉnh! Giọng ca vàng của gia đình!</div>
 
       <div id="scoreNextBox" class="score-next-box hidden">
-        Bài tiếp theo: <strong id="scoreNextTitle"></strong>
+        Tiếp theo: <strong id="scoreNextTitle"></strong>
       </div>
 
       <div class="score-progress-track">

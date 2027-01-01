@@ -64,7 +64,10 @@ const hudQueueCount = document.getElementById('hudQueueCount');
 const cornerQr = document.getElementById('cornerQr');
 const cornerQrImg = document.getElementById('cornerQrImg');
 const idleQrImg = document.getElementById('idleQrImg');
+const idleQrSub = document.getElementById('idleQrSub');
+const idleRoomCodeText = document.getElementById('idleRoomCodeText');
 const idleUrlText = document.getElementById('idleUrlText');
+const idleDevicePill = document.getElementById('idleDevicePill');
 const idlePhoneCount = document.getElementById('idlePhoneCount');
 const unlockBtn = document.getElementById('unlockBtn');
 const readyBadge = document.getElementById('readyBadge');
@@ -109,10 +112,16 @@ async function loadServerInfo() {
     const info = await res.json();
     idleQrImg.src = info.qrDataUrl;
     cornerQrImg.src = info.qrDataUrl;
+    const roomUpper = roomId && roomId !== 'default' ? roomId.toUpperCase() : 'GIA ĐÌNH';
+    if (idleRoomCodeText) idleRoomCodeText.textContent = `MÃ PHÒNG: ${roomUpper}`;
     idleUrlText.textContent =
       roomId && roomId !== 'default'
-        ? `Phòng ${roomId.toUpperCase()} • ${info.remoteUrl}`
-        : info.remoteUrl;
+        ? `Phòng ${roomUpper} • Chung Wi-Fi`
+        : `${info.remoteUrl}`;
+    if (idleQrSub) {
+      idleQrSub.textContent =
+        roomId && roomId !== 'default' ? `remote?room=${roomId}` : info.remoteUrl;
+    }
   } catch (err) {
     idleUrlText.textContent = `${window.location.origin}/remote`;
   }
@@ -448,10 +457,11 @@ function renderState(st) {
   latestState = st;
 
   const remoteCount = st.clients?.remoteCount || 0;
+  if (idleDevicePill) idleDevicePill.classList.toggle('connected', remoteCount > 0);
   idlePhoneCount.textContent =
     remoteCount > 0
-      ? `${remoteCount} điện thoại đang kết nối`
-      : 'Chưa có điện thoại nào kết nối';
+      ? `${remoteCount} điện thoại đã kết nối`
+      : 'Chưa có điện thoại kết nối';
 
   // Sync active song if page just connected or reconnected
   const incomingId = st.nowPlaying?.id || null;
@@ -469,11 +479,9 @@ function renderState(st) {
   // Update HUD text
   if (st.nowPlaying) {
     hudNowTitle.textContent = st.nowPlaying.title;
-    hudSingerBadge.textContent = `🎤 ${st.nowPlaying.addedBy || 'Gia đình'}`;
+    hudSingerBadge.textContent = st.nowPlaying.addedBy || 'Cả nhà';
     const nextSong = st.queue?.[0];
-    hudNextTitle.textContent = nextSong
-      ? `${nextSong.title}`
-      : 'Hàng chờ đang trống — Quét QR chọn thêm!';
+    hudNextTitle.textContent = nextSong ? nextSong.title : 'Hàng chờ trống';
     hudQueueCount.textContent = String(st.queue?.length || 0);
   }
 
@@ -540,13 +548,23 @@ function renderScoreOverlay(info) {
   });
 }
 
+const REACTION_ICON_MAP = {
+  '👏': { icon: 'front_hand', label: 'Vỗ tay' },
+  '❤️': { icon: 'favorite', label: 'Thả tim', filled: true },
+  '🔥': { icon: 'local_fire_department', label: 'Quá cháy', filled: true },
+  '🎉': { icon: 'celebration', label: 'Pháo hoa' },
+  '🌟': { icon: 'star', label: 'Xuất sắc', filled: true },
+  '🎤': { icon: 'mic', label: 'Quá hay', filled: true }
+};
+
 function spawnReaction({ emoji, sender }) {
+  const info = REACTION_ICON_MAP[emoji] || { icon: 'celebration', label: 'Cổ vũ' };
   const el = document.createElement('div');
   el.className = 'reaction-bubble';
-  el.style.right = `${8 + Math.floor(Math.random() * 56)}px`;
-  el.innerHTML = `<span>${emoji}</span>${sender ? `<span class="sender">${escapeHtml(sender)}</span>` : ''}`;
+  el.style.right = `${8 + Math.floor(Math.random() * 48)}px`;
+  el.innerHTML = `<span class="material-symbols-outlined${info.filled ? ' filled' : ''}">${info.icon}</span><span class="sender">${escapeHtml(sender ? `${sender} • ${info.label}` : info.label)}</span>`;
   reactionLayer.appendChild(el);
-  setTimeout(() => el.remove(), 3300);
+  setTimeout(() => el.remove(), 2900);
 }
 
 function escapeHtml(str) {

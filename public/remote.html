@@ -3,340 +3,449 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#07080e" />
+  <meta name="theme-color" content="#1e0f11" />
   <title>Chọn bài — Karaoke Gia Đình</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600&family=Spline+Sans+Mono:wght@500&family=Material+Symbols+Outlined:wght,FILL@300..600,0..1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/common.css" />
   <link rel="stylesheet" href="/remote.css" />
 </head>
 <body class="remote-body">
-  <!-- Top App Bar -->
-  <header class="top-bar">
-    <div class="top-brand">
-      <span class="top-logo">🎤</span>
-      <div>
-        <div class="top-title">Karaoke Gia Đình</div>
-        <div id="tvStatusBadge" class="tv-status offline">
-          <span class="status-dot"></span>
-          <span id="tvStatusText">Đang kết nối...</span>
+  <div class="remote-shell">
+    <!-- Sticky Header (Shell Parity across all tabs) -->
+    <header class="top-header">
+      <div class="top-bar-row">
+        <div class="top-brand">
+          <div class="brand-tile">
+            <span class="material-symbols-outlined filled" aria-hidden="true">mic</span>
+          </div>
+          <div class="brand-meta">
+            <h1 class="top-title">Karaoke Gia Đình</h1>
+            <div id="tvStatusBadge" class="tv-status offline">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="tvStatusText" class="mono-text">Đang kết nối...</span>
+            </div>
+          </div>
         </div>
+
+        <button id="profileBtn" class="profile-pill" type="button" title="Đổi tên người chọn bài">
+          <span class="material-symbols-outlined pill-ic" aria-hidden="true">person</span>
+          <span id="profileName">Cả nhà</span>
+        </button>
       </div>
-    </div>
 
-    <button id="profileBtn" class="profile-pill" type="button" title="Đổi tên người chọn bài">
-      <span>👤</span>
-      <span id="profileName">Cả nhà</span>
-      <span class="profile-caret">✎</span>
-    </button>
-  </header>
-
-  <!-- Main Scrollable Content -->
-  <main class="main-view">
-    <!-- TAB 1: SEARCH & PICK SONGS -->
-    <section id="tab-search" class="tab-panel active">
-      <div class="search-sticky">
-        <form id="searchForm" class="search-box" autocomplete="off">
-          <span class="search-icon">🔍</span>
+      <!-- Unified Search Bar + Filter Chips (visible on Chọn bài tab) -->
+      <div id="searchHeaderChrome" class="search-chrome">
+        <form id="searchForm" class="search-pill" role="search" autocomplete="off">
+          <span class="material-symbols-outlined search-ic" aria-hidden="true">search</span>
           <input
             id="searchInput"
             type="search"
             inputmode="search"
             enterkeyhint="search"
             placeholder="Nói hoặc gõ tên bài hát, ca sĩ..."
-            aria-label="Tìm bài hát karaoke"
+            aria-label="Tìm tên bài hát hoặc ca sĩ"
           />
-          <button id="clearSearchBtn" class="clear-btn hidden" type="button" aria-label="Xóa tìm kiếm">✕</button>
-          <button id="voiceBtn" class="voice-btn" type="button" aria-label="Tìm bằng giọng nói" title="Tìm bằng giọng nói tiếng Việt">🎤</button>
-          <button class="search-submit" type="submit">Tìm</button>
+          <button id="clearSearchBtn" class="icon-clear hidden" type="button" aria-label="Xóa từ khóa">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+          <button id="voiceBtn" class="voice-circle-btn" type="button" aria-label="Tìm bằng giọng nói" title="Tìm bằng giọng nói tiếng Việt">
+            <span class="material-symbols-outlined">mic</span>
+          </button>
+          <button class="search-submit-pill" type="submit">Tìm</button>
         </form>
 
-        <!-- Fast live autocomplete suggestions -->
+        <!-- Autocomplete dropdown -->
         <div id="suggestDropdown" class="suggest-dropdown hidden"></div>
 
-        <div id="modeChips" class="chip-row" role="group" aria-label="Bộ lọc tìm kiếm">
-          <button class="chip active" data-mode="karaoke" type="button">🎤 Karaoke</button>
-          <button class="chip" data-mode="tone-nam" type="button">👨 Tone Nam</button>
-          <button class="chip" data-mode="tone-nu" type="button">👩 Tone Nữ</button>
-          <button class="chip" data-mode="bolero" type="button">🎸 Bolero</button>
-          <button class="chip" data-mode="remix" type="button">⚡ Remix</button>
-          <button class="chip" data-mode="original" type="button">🎬 MV Gốc</button>
+        <!-- Horizontal Filter Chips -->
+        <div id="modeChips" class="chip-row" role="group" aria-label="Bộ lọc phiên bản karaoke">
+          <button class="filter-chip active" data-mode="karaoke" aria-pressed="true" type="button">
+            <span class="material-symbols-outlined chip-ic" aria-hidden="true">mic</span>
+            <span>Karaoke</span>
+          </button>
+          <button class="filter-chip" data-mode="tone-nam" aria-pressed="false" type="button"><span>Tone Nam</span></button>
+          <button class="filter-chip" data-mode="tone-nu" aria-pressed="false" type="button"><span>Tone Nữ</span></button>
+          <button class="filter-chip" data-mode="bolero" aria-pressed="false" type="button"><span>Bolero</span></button>
+          <button class="filter-chip" data-mode="remix" aria-pressed="false" type="button"><span>Remix</span></button>
+          <button class="filter-chip" data-mode="original" aria-pressed="false" type="button"><span>MV Gốc</span></button>
         </div>
       </div>
+    </header>
 
-      <!-- Categories & Recent Searches (shown before searching) -->
-      <div id="discoverSection" class="discover-section">
-        <button id="voiceHeroBtn" class="voice-hero-btn" type="button">
-          <span class="voice-hero-icon">🎙️</span>
-          <div class="voice-hero-text">
-            <strong>Tìm bài bằng giọng nói</strong>
-            <small>Bấm rồi nói tên bài hát (VD: "Duyên phận", "Cắt đôi nỗi sầu")</small>
-          </div>
-          <span class="voice-hero-arrow">›</span>
-        </button>
-
-        <div id="recentSearchesWrap" class="section-block hidden">
-          <div class="section-head">
-            <h3>Tìm gần đây</h3>
-            <button id="clearRecentBtn" class="text-btn" type="button">Xóa</button>
-          </div>
-          <div id="recentSearchesRow" class="recent-row"></div>
-        </div>
-
+    <!-- Main Scrollable Content -->
+    <main class="main-view">
+      <!-- TAB 1: CHỌN BÀI (Stitch RemoteSongSelect.html) -->
+      <section id="tab-search" class="tab-panel active">
         <div class="section-block">
           <div class="section-head">
-            <h3>Chọn nhanh theo thể loại</h3>
+            <div class="section-titles">
+              <h2 id="resultsHeading">Gợi ý hát nhiều hôm nay</h2>
+              <p id="resultsSubtitle">Chạm + để thêm vào hàng chờ, chạm tia sét để ưu tiên</p>
+            </div>
+            <button id="backDiscoverBtn" class="pill-back-btn hidden" type="button">
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+              <span>Thể loại</span>
+            </button>
           </div>
-          <div id="categoryGrid" class="category-grid"></div>
-        </div>
-      </div>
 
-      <!-- Search Results -->
-      <div id="searchResultsSection" class="results-section hidden">
-        <div class="results-header">
-          <span id="resultsSummary">Kết quả tìm kiếm</span>
-          <button id="backDiscoverBtn" class="text-btn" type="button">← Thể loại</button>
-        </div>
-        <div id="searchLoading" class="skeleton-list hidden" aria-label="Đang tìm kiếm">
-          <div class="skeleton-card"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
-          <div class="skeleton-card"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
-          <div class="skeleton-card"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
-          <div class="skeleton-card"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
-        </div>
-        <div id="searchError" class="empty-box hidden"></div>
-        <div id="searchResultsList" class="song-list"></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: QUEUE -->
-    <section id="tab-queue" class="tab-panel">
-      <div id="queueNowCard" class="now-card hidden">
-        <div class="now-card-head">
-          <span class="now-tag">● ĐANG HÁT TRÊN TV</span>
-          <span id="queueNowBy" class="now-by"></span>
-        </div>
-        <div class="now-card-body">
-          <img id="queueNowThumb" class="now-thumb" alt="" />
-          <div class="now-meta">
-            <div id="queueNowTitle" class="now-title"></div>
-            <div id="queueNowTime" class="now-time">0:00 / 0:00</div>
+          <!-- Skeleton Shimmer Loading -->
+          <div id="searchLoading" class="skeleton-list hidden" aria-label="Đang tìm kiếm">
+            <div class="skeleton-row"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
+            <div class="skeleton-row"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
+            <div class="skeleton-row"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
+            <div class="skeleton-row"><div class="sk-thumb"></div><div class="sk-lines"><span></span><span></span></div></div>
           </div>
+
+          <div id="searchError" class="empty-card hidden"></div>
+          <ul id="searchResultsList" class="song-list"></ul>
         </div>
-        <div class="now-card-actions" style="grid-template-columns: repeat(2, 1fr);">
-          <button class="ctrl-chip" id="qTogglePlayBtn" type="button">⏯️ Tạm dừng</button>
-          <button class="ctrl-chip accent" id="qNextBtn" type="button">⏭️ Qua bài</button>
-          <button class="ctrl-chip" id="qReplayBtn" type="button">🔁 Hát lại</button>
-          <button class="ctrl-chip" id="qSwapBtn" type="button">🔄 Đổi bản khác</button>
-        </div>
-      </div>
 
-      <div class="section-head" style="margin-top: 14px;">
-        <h3>Danh sách chờ (<span id="queueCountHeading">0</span>)</h3>
-        <button id="clearQueueBtn" class="text-btn danger hidden" type="button">Xóa hết chờ</button>
-      </div>
+        <!-- Discover Sections (Recent Searches + Compact Material Icon Genre Grid) -->
+        <div id="discoverSection" class="discover-block">
+          <div id="recentSearchesWrap" class="section-block hidden">
+            <div class="section-head compact">
+              <h2>Tìm gần đây</h2>
+              <button id="clearRecentBtn" class="link-btn" type="button">Xóa</button>
+            </div>
+            <div id="recentSearchesRow" class="recent-row"></div>
+          </div>
 
-      <div id="queueEmpty" class="empty-box">
-        <div class="empty-emoji">🎵</div>
-        <div><strong>Chưa có bài nào trong hàng chờ</strong></div>
-        <p>Chuyển sang mục <strong>Chọn bài</strong> để thêm bài hát cho cả nhà nhé!</p>
-        <button id="goSearchBtn" class="btn-inline" type="button">🔍 Chọn bài ngay</button>
-      </div>
-
-      <div id="queueList" class="song-list"></div>
-    </section>
-
-    <!-- TAB 3: FAVORITES & HISTORY -->
-    <section id="tab-library" class="tab-panel">
-      <div class="segment-control">
-        <button id="segFavBtn" class="seg-btn active" type="button">❤️ Yêu thích (<span id="favCount">0</span>)</button>
-        <button id="segHistBtn" class="seg-btn" type="button">🕒 Lịch sử (<span id="histCount">0</span>)</button>
-      </div>
-
-      <div id="libraryEmpty" class="empty-box hidden"></div>
-      <div id="libraryList" class="song-list"></div>
-    </section>
-
-    <!-- TAB 4: TV REMOTE & SETTINGS -->
-    <section id="tab-remote" class="tab-panel">
-      <div class="remote-card">
-        <div class="remote-now-label">ĐANG PHÁT TRÊN TV</div>
-        <div id="remoteNowTitle" class="remote-now-title">Chưa có bài nào đang phát</div>
-        <div id="remoteNowSinger" class="remote-now-singer">Quét chọn bài ở tab Chọn bài để bắt đầu</div>
-
-        <!-- Seek Slider -->
-        <div class="seek-wrap">
-          <input id="seekSlider" type="range" min="0" max="100" value="0" disabled />
-          <div class="seek-times">
-            <span id="seekCurrent">0:00</span>
-            <span id="seekTotal">0:00</span>
+          <div class="section-block">
+            <div class="section-head compact">
+              <h2>Chọn nhanh theo thể loại</h2>
+            </div>
+            <div id="categoryGrid" class="genre-grid"></div>
           </div>
         </div>
+      </section>
 
-        <!-- Primary Transport Controls -->
-        <div class="transport-row">
-          <button id="remReplayBtn" class="round-btn" type="button" aria-label="Hát lại">
-            <span>🔁</span>
-            <small>Hát lại</small>
-          </button>
-          <button id="remPlayBtn" class="round-btn primary" type="button" aria-label="Phát hoặc tạm dừng">
-            <span id="remPlayIcon">⏸️</span>
-          </button>
-          <button id="remNextBtn" class="round-btn" type="button" aria-label="Qua bài">
-            <span>⏭️</span>
-            <small>Qua bài</small>
+      <!-- TAB 2: HÀNG CHỜ (Stitch RemoteQueue.html) -->
+      <section id="tab-queue" class="tab-panel">
+        <div class="section-head">
+          <div class="section-titles">
+            <h2 class="tabular-nums">Danh sách chờ (<span id="queueCountHeading">0</span>)</h2>
+            <p id="queueSubtitle">Chưa có bài hát nào trong hàng chờ</p>
+          </div>
+          <button id="clearQueueBtn" class="clear-all-pill hidden" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span>
+            <span>Xóa hết</span>
           </button>
         </div>
 
-        <button id="remSwapBtn" class="ctrl-chip" type="button" style="width: 100%; margin-bottom: 16px;">
-          🔄 Đổi sang bản karaoke / beat khác của bài này
+        <ul id="queueList" class="song-list"></ul>
+
+        <div id="queueEmpty" class="empty-card">
+          <div class="empty-icon-circle">
+            <span class="material-symbols-outlined" aria-hidden="true">queue_music</span>
+          </div>
+          <div class="empty-title">Hàng chờ đang trống</div>
+          <p class="empty-desc">Chọn thêm bài hát để tiếp tục cuộc vui cùng gia đình</p>
+          <button id="goSearchBtn" class="btn-primary-pill" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <span>Chọn bài ngay</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 3: YÊU THÍCH & LỊCH SỬ -->
+      <section id="tab-library" class="tab-panel">
+        <div class="segment-control">
+          <button id="segFavBtn" class="seg-btn active" type="button">
+            <span class="material-symbols-outlined filled" aria-hidden="true">favorite</span>
+            <span>Yêu thích (<span id="favCount">0</span>)</span>
+          </button>
+          <button id="segHistBtn" class="seg-btn" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">history</span>
+            <span>Lịch sử (<span id="histCount">0</span>)</span>
+          </button>
+        </div>
+
+        <div id="libraryEmpty" class="empty-card hidden"></div>
+        <ul id="libraryList" class="song-list"></ul>
+      </section>
+
+      <!-- TAB 4: ĐIỀU KHIỂN TV (Stitch RemoteControls.html) -->
+      <section id="tab-remote" class="tab-panel">
+        <!-- Now Playing & Transport Card -->
+        <div class="panel-card">
+          <div class="now-playing-head">
+            <div class="now-thumb-box" id="remoteThumbBox">
+              <img id="remoteNowThumb" class="hidden" alt="" />
+              <span id="remoteThumbPlaceholder" class="material-symbols-outlined" aria-hidden="true">music_note</span>
+            </div>
+            <div class="now-playing-meta">
+              <span class="kicker-label">ĐANG PHÁT TRÊN TV</span>
+              <h2 id="remoteNowTitle" class="now-song-title">Chưa có bài nào đang phát</h2>
+              <span id="remoteNowSinger" class="now-song-singer">Chọn bài ở mục Chọn bài để bắt đầu</span>
+            </div>
+          </div>
+
+          <!-- Progress Seek Slider -->
+          <div class="seek-wrap">
+            <input id="seekSlider" class="range-input" type="range" min="0" max="100" value="0" disabled />
+            <div class="seek-times mono-text tabular-nums">
+              <span id="seekCurrent">00:00</span>
+              <span id="seekTotal">00:00</span>
+            </div>
+          </div>
+
+          <!-- Transport Controls -->
+          <div class="transport-row">
+            <button id="remReplayBtn" class="transport-side-btn" type="button" aria-label="Hát lại">
+              <span class="circle-surface">
+                <span class="material-symbols-outlined">replay</span>
+              </span>
+              <span class="t-label">Hát lại</span>
+            </button>
+
+            <button id="remPlayBtn" class="transport-play-btn" type="button" aria-label="Phát hoặc tạm dừng">
+              <span id="remPlayIcon" class="material-symbols-outlined filled">pause</span>
+            </button>
+
+            <button id="remNextBtn" class="transport-side-btn" type="button" aria-label="Qua bài">
+              <span class="circle-surface">
+                <span class="material-symbols-outlined">skip_next</span>
+              </span>
+              <span class="t-label">Qua bài</span>
+            </button>
+          </div>
+
+          <!-- Switch Karaoke Version Pill -->
+          <button id="remSwapBtn" class="pill-outline-btn" type="button">
+            <span class="material-symbols-outlined primary" aria-hidden="true">swap_horiz</span>
+            <span>Đổi bản karaoke / beat khác</span>
+          </button>
+
+          <!-- TV Volume Slider -->
+          <div class="volume-section">
+            <div class="volume-head">
+              <span class="v-label">Âm lượng nhạc trên TV</span>
+              <span id="volumeValueText" class="mono-text primary tabular-nums">90%</span>
+            </div>
+            <div class="volume-row">
+              <button id="remMuteBtn" class="vol-circle-btn" type="button" aria-label="Tắt tiếng">
+                <span id="remMuteIcon" class="material-symbols-outlined">volume_up</span>
+              </button>
+              <button id="remVolDownBtn" class="vol-circle-btn" type="button" aria-label="Giảm âm lượng">
+                <span class="material-symbols-outlined">volume_down</span>
+              </button>
+              <input id="volumeSlider" class="range-input" type="range" min="0" max="100" value="90" aria-label="Âm lượng nhạc trên TV" />
+              <button id="remVolUpBtn" class="vol-circle-btn" type="button" aria-label="Tăng âm lượng">
+                <span class="material-symbols-outlined">volume_up</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cheer Singer Effects -->
+        <div class="panel-card">
+          <div class="card-head-row">
+            <h2>Cổ vũ ca sĩ</h2>
+            <span>Bắn hiệu ứng lên TV</span>
+          </div>
+          <div class="cheer-grid">
+            <button class="cheer-btn" data-emoji="👏" data-label="Vỗ tay" type="button">
+              <span class="material-symbols-outlined primary" aria-hidden="true">front_hand</span>
+              <span>Vỗ tay</span>
+            </button>
+            <button class="cheer-btn" data-emoji="❤️" data-label="Thả tim" type="button">
+              <span class="material-symbols-outlined filled primary" aria-hidden="true">favorite</span>
+              <span>Thả tim</span>
+            </button>
+            <button class="cheer-btn" data-emoji="🔥" data-label="Quá cháy" type="button">
+              <span class="material-symbols-outlined filled primary" aria-hidden="true">local_fire_department</span>
+              <span>Quá cháy</span>
+            </button>
+            <button class="cheer-btn" data-emoji="🎉" data-label="Pháo hoa" type="button">
+              <span class="material-symbols-outlined primary" aria-hidden="true">celebration</span>
+              <span>Pháo hoa</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TV Display Settings (Material 3 Switches) -->
+        <div class="panel-card">
+          <div class="card-head-icon">
+            <span class="material-symbols-outlined primary" aria-hidden="true">tv</span>
+            <h2>Cài đặt hiển thị TV</h2>
+          </div>
+
+          <ul class="settings-list">
+            <li class="setting-row">
+              <div class="setting-text">
+                <strong>Hiện mã QR góc màn hình TV</strong>
+                <span>Để người vào sau quét chọn bài nhanh</span>
+              </div>
+              <button id="toggleQr" class="tv-switch on" type="button" role="switch" aria-checked="true" aria-label="Hiện mã QR góc màn hình TV">
+                <span class="switch-knob"></span>
+              </button>
+            </li>
+            <li class="setting-row">
+              <div class="setting-text">
+                <strong>Hiện thanh tên bài hát trên TV</strong>
+                <span>Hiển thị bài đang hát và bài sắp tới</span>
+              </div>
+              <button id="toggleHud" class="tv-switch on" type="button" role="switch" aria-checked="true" aria-label="Hiện thanh tên bài hát trên TV">
+                <span class="switch-knob"></span>
+              </button>
+            </li>
+            <li class="setting-row">
+              <div class="setting-text">
+                <strong>Tự ẩn khung chữ khi đang hát</strong>
+                <span>Sau 5 giây tự ẩn thanh trên cùng để mượt nhất</span>
+              </div>
+              <button id="toggleAutoHide" class="tv-switch on" type="button" role="switch" aria-checked="true" aria-label="Tự ẩn khung chữ khi đang hát">
+                <span class="switch-knob"></span>
+              </button>
+            </li>
+            <li class="setting-row">
+              <div class="setting-text">
+                <strong>Chấm điểm vui sau mỗi bài</strong>
+                <span>Hiện điểm 92–100 &amp; lời khen trước khi qua bài</span>
+              </div>
+              <button id="toggleScore" class="tv-switch on" type="button" role="switch" aria-checked="true" aria-label="Chấm điểm vui sau mỗi bài">
+                <span class="switch-knob"></span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Feedback Pill (Stitch Emerald Pill) -->
+    <div id="remoteToast" class="toast-pill hidden" role="status" aria-live="polite">
+      <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+      <span id="remoteToastText">Đã thêm vào hàng chờ</span>
+    </div>
+
+    <!-- Fixed Bottom Dock: Mini-Player + 4-Tab Navigation -->
+    <div class="bottom-dock">
+      <!-- Docked Mini-Player -->
+      <div id="miniBarWrap" class="mini-wrap hidden">
+        <div id="miniBar" class="mini-player" role="region" aria-label="Đang phát trên TV">
+          <div class="mini-progress-track">
+            <div id="miniProgressFill" class="mini-progress-fill"></div>
+          </div>
+          <div class="mini-player-inner">
+            <button id="miniOpenRemote" class="mini-info" type="button">
+              <img id="miniThumb" class="mini-thumb" alt="" />
+              <div class="mini-text">
+                <div id="miniTitle" class="mini-title"></div>
+                <div id="miniSub" class="mini-sub mono-text"></div>
+              </div>
+            </button>
+            <div class="mini-actions">
+              <button id="miniPlayBtn" class="mini-play-btn" type="button" aria-label="Tạm dừng hoặc phát tiếp">
+                <span id="miniPlayIcon" class="material-symbols-outlined filled">pause</span>
+              </button>
+              <button id="miniNextBtn" class="mini-skip-btn" type="button" aria-label="Qua bài">
+                <span class="material-symbols-outlined">skip_next</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="bottom-nav" aria-label="Điều hướng chính">
+        <button class="nav-item active" data-tab="search" aria-current="page" type="button">
+          <span class="material-symbols-outlined nav-ic filled">search</span>
+          <span class="nav-label">Chọn bài</span>
         </button>
+        <button class="nav-item" data-tab="queue" type="button">
+          <span class="nav-ic-wrap">
+            <span class="material-symbols-outlined nav-ic">queue_music</span>
+            <span id="navQueueBadge" class="nav-badge mono-text tabular-nums hidden">0</span>
+          </span>
+          <span class="nav-label">Hàng chờ</span>
+        </button>
+        <button class="nav-item" data-tab="library" type="button">
+          <span class="material-symbols-outlined nav-ic">favorite</span>
+          <span class="nav-label">Yêu thích</span>
+        </button>
+        <button class="nav-item" data-tab="remote" type="button">
+          <span class="material-symbols-outlined nav-ic">tune</span>
+          <span class="nav-label">Điều khiển</span>
+        </button>
+      </nav>
+    </div>
 
-        <!-- Volume Control -->
-        <div class="volume-box">
-          <div class="volume-head">
-            <span>🔊 Âm lượng nhạc trên TV</span>
-            <strong id="volumeValueText">90%</strong>
-          </div>
-          <div class="volume-row">
-            <button id="remMuteBtn" class="vol-btn" type="button" aria-label="Tắt tiếng">🔊</button>
-            <button id="remVolDownBtn" class="vol-btn" type="button" aria-label="Giảm âm lượng">−</button>
-            <input id="volumeSlider" type="range" min="0" max="100" value="90" />
-            <button id="remVolUpBtn" class="vol-btn" type="button" aria-label="Tăng âm lượng">+</button>
-          </div>
+    <!-- Expandable Quick Controls Sheet (from Mini-Player tap) -->
+    <div id="controlsSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3>Điều khiển phát TV</h3>
+          <button id="closeControlsSheet" class="icon-close-circle" type="button" aria-label="Đóng">
+            <span class="material-symbols-outlined">expand_more</span>
+          </button>
+        </div>
+        <div class="sheet-actions-grid">
+          <button id="sheetReplayBtn" class="sheet-btn" type="button">
+            <span class="material-symbols-outlined primary" aria-hidden="true">replay</span>
+            <span>Hát lại</span>
+          </button>
+          <button id="sheetSwapBtn" class="sheet-btn" type="button">
+            <span class="material-symbols-outlined primary" aria-hidden="true">swap_horiz</span>
+            <span>Đổi bản khác</span>
+          </button>
+          <button id="sheetFullRemoteBtn" class="sheet-btn" type="button">
+            <span class="material-symbols-outlined primary" aria-hidden="true">tune</span>
+            <span>Âm lượng &amp; Cài đặt</span>
+          </button>
+          <button id="sheetSkipBtn" class="sheet-btn primary-fill" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">skip_next</span>
+            <span>Qua bài ngay</span>
+          </button>
         </div>
       </div>
+    </div>
 
-      <!-- Cheer Reactions -->
-      <div class="remote-card">
-        <div class="card-subhead">🎉 Cổ vũ ca sĩ (bắn hiệu ứng lên TV)</div>
-        <div class="reaction-grid">
-          <button class="react-btn" data-emoji="👏" type="button"><span>👏</span><small>Vỗ tay</small></button>
-          <button class="react-btn" data-emoji="❤️" type="button"><span>❤️</span><small>Thả tim</small></button>
-          <button class="react-btn" data-emoji="🔥" type="button"><span>🔥</span><small>Quá cháy</small></button>
-          <button class="react-btn" data-emoji="🎉" type="button"><span>🎉</span><small>Pháo hoa</small></button>
+    <!-- Voice Search Listening Modal -->
+    <div id="voiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet voice-sheet">
+        <div class="voice-pulse-wrap">
+          <div class="voice-ring"></div>
+          <div class="voice-mic-circle">
+            <span class="material-symbols-outlined filled">mic</span>
+          </div>
+        </div>
+        <h3 id="voiceStatusTitle">Đang lắng nghe...</h3>
+        <p id="voiceLiveTranscript" class="voice-transcript">Hãy nói tên bài hát hoặc ca sĩ bằng tiếng Việt</p>
+        <div class="voice-modal-actions">
+          <button id="voiceCancelBtn" class="btn-sheet-secondary" type="button">Hủy</button>
+          <button id="voiceDoneBtn" class="btn-sheet-primary hidden" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <span>Tìm ngay</span>
+          </button>
         </div>
       </div>
-
-      <!-- TV Display Settings -->
-      <div class="remote-card">
-        <div class="card-subhead">📺 Cài đặt hiển thị TV</div>
-
-        <label class="toggle-row">
-          <div>
-            <strong>Hiện mã QR góc màn hình TV</strong>
-            <small>Để người vào sau quét chọn bài nhanh (tắt nếu sợ che màn hình)</small>
-          </div>
-          <input id="toggleQr" type="checkbox" checked />
-        </label>
-
-        <label class="toggle-row">
-          <div>
-            <strong>Hiện thanh tên bài hát phía trên TV</strong>
-            <small>Hiển thị bài đang hát và bài sắp tới</small>
-          </div>
-          <input id="toggleHud" type="checkbox" checked />
-        </label>
-
-        <label class="toggle-row">
-          <div>
-            <strong>Tự ẩn khung chữ khi đang hát (chống lag TV)</strong>
-            <small>Sau 5 giây tự ẩn thanh trên cùng để video YouTube mượt nhất</small>
-          </div>
-          <input id="toggleAutoHide" type="checkbox" checked />
-        </label>
-
-        <label class="toggle-row">
-          <div>
-            <strong>Chấm điểm vui sau mỗi bài hát</strong>
-            <small>Hiện điểm 92–100 &amp; lời khen trong 4 giây trước khi qua bài</small>
-          </div>
-          <input id="toggleScore" type="checkbox" checked />
-        </label>
-      </div>
-    </section>
-  </main>
-
-  <!-- Mini Now Playing Bar (always accessible above nav) -->
-  <div id="miniBar" class="mini-bar hidden">
-    <div class="mini-progress-track">
-      <div id="miniProgressFill" class="mini-progress-fill"></div>
     </div>
-    <div class="mini-bar-inner">
-      <div id="miniOpenRemote" class="mini-info">
-        <img id="miniThumb" class="mini-thumb" alt="" />
-        <div class="mini-text">
-          <div id="miniTitle" class="mini-title"></div>
-          <div id="miniSub" class="mini-sub"></div>
+
+    <!-- Family Member Profile Modal -->
+    <div id="nameModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3>Ai đang chọn bài vậy?</h3>
+          <button id="closeNameModal" class="icon-close-circle" type="button" aria-label="Đóng">
+            <span class="material-symbols-outlined">close</span>
+          </button>
         </div>
+        <p class="modal-sub">Tên của bạn sẽ hiện lên TV khi đến bài bạn chọn!</p>
+        <div class="preset-names" id="presetNames">
+          <button type="button" data-name="Ba">Ba</button>
+          <button type="button" data-name="Mẹ">Mẹ</button>
+          <button type="button" data-name="Anh">Anh</button>
+          <button type="button" data-name="Chị">Chị</button>
+          <button type="button" data-name="Em">Em</button>
+          <button type="button" data-name="Cả nhà">Cả nhà</button>
+        </div>
+        <form id="nameForm" class="name-form">
+          <input id="customNameInput" type="text" maxlength="24" placeholder="Hoặc gõ tên riêng của bạn..." />
+          <button type="submit" class="btn-save-name">Lưu tên</button>
+        </form>
       </div>
-      <div class="mini-actions">
-        <button id="miniPlayBtn" class="mini-btn" type="button" aria-label="Phát hoặc tạm dừng">⏸️</button>
-        <button id="miniNextBtn" class="mini-btn" type="button" aria-label="Qua bài">⏭️</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Tab Navigation -->
-  <nav class="bottom-nav" aria-label="Điều hướng chính">
-    <button class="nav-item active" data-tab="search" type="button">
-      <span class="nav-icon">🔍</span>
-      <span class="nav-label">Chọn bài</span>
-    </button>
-    <button class="nav-item" data-tab="queue" type="button">
-      <span class="nav-icon">📋</span>
-      <span id="navQueueBadge" class="nav-badge hidden">0</span>
-      <span class="nav-label">Hàng chờ</span>
-    </button>
-    <button class="nav-item" data-tab="library" type="button">
-      <span class="nav-icon">❤️</span>
-      <span class="nav-label">Yêu thích</span>
-    </button>
-    <button class="nav-item" data-tab="remote" type="button">
-      <span class="nav-icon">🎛️</span>
-      <span class="nav-label">Điều khiển</span>
-    </button>
-  </nav>
-
-  <!-- Toast Notification -->
-  <div id="remoteToast" class="remote-toast hidden"></div>
-
-  <!-- Voice Search Listening Modal -->
-  <div id="voiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-sheet voice-sheet">
-      <div class="voice-pulse-wrap">
-        <div class="voice-ring"></div>
-        <div class="voice-mic-circle">🎤</div>
-      </div>
-      <h3 id="voiceStatusTitle">Đang lắng nghe...</h3>
-      <p id="voiceLiveTranscript" class="voice-transcript">Hãy nói tên bài hát hoặc ca sĩ bằng tiếng Việt</p>
-      <div class="voice-modal-actions">
-        <button id="voiceCancelBtn" class="btn-voice-cancel" type="button">Hủy</button>
-        <button id="voiceDoneBtn" class="btn-voice-done hidden" type="button">🔍 Tìm ngay</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Family Member Name Modal -->
-  <div id="nameModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="modal-head">
-        <h3>Ai đang chọn bài vậy?</h3>
-        <button id="closeNameModal" class="icon-close" type="button">✕</button>
-      </div>
-      <p class="modal-sub">Tên của bạn sẽ hiện lên TV khi đến bài bạn chọn cho vui!</p>
-      <div class="preset-names" id="presetNames">
-        <button type="button" data-name="Ba">👨 Ba</button>
-        <button type="button" data-name="Mẹ">👩 Mẹ</button>
-        <button type="button" data-name="Anh">🧑 Anh</button>
-        <button type="button" data-name="Chị">👧 Chị</button>
-        <button type="button" data-name="Em">🧒 Em</button>
-        <button type="button" data-name="Cả nhà">👨‍👩‍👧‍👦 Cả nhà</button>
-      </div>
-      <form id="nameForm" class="name-form">
-        <input id="customNameInput" type="text" maxlength="24" placeholder="Hoặc gõ tên riêng của bạn..." />
-        <button type="submit" class="btn-save-name">Lưu tên</button>
-      </form>
     </div>
   </div>
 
