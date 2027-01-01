@@ -1,27 +1,27 @@
-/* Karaoke Gia Đình — Nocturne Lounge Design System (from Stitch DESIGN.md) */
+/* Karaoke Gia Đình — Nocturne Lounge Charcoal Design System (from Stitch DESIGN.md) */
 :root {
-  /* Tonal Obsidian-Plum Dark Surfaces */
-  --bg: #1e0f11;
-  --surface: #1e0f11;
-  --surface-lowest: #180a0c;
-  --surface-low: #271819;
-  --surface-container: #2b1b1d;
-  --surface-high: #362627;
-  --surface-highest: #423031;
+  /* Pure Neutral Dark Charcoal Surfaces */
+  --bg: #111214;
+  --surface: #111214;
+  --surface-lowest: #0b0c0e;
+  --surface-low: #181a1d;
+  --surface-container: #1e2024;
+  --surface-high: #272a2f;
+  --surface-highest: #31353c;
 
-  /* Ink & Hairline Outlines */
-  --on-surface: #f8dcdd;
-  --on-surface-variant: #e2bec0;
-  --outline: #a9898b;
-  --outline-variant: #5a4042;
+  /* Crisp Neutral Ink & Hairline Outlines */
+  --on-surface: #f3f4f6;
+  --on-surface-variant: #b4b9c2;
+  --outline: #8e94a0;
+  --outline-variant: #353941;
 
   /* Coral-Rose Primary & Secondary */
   --primary: #ffb2b8;
   --on-primary: #67001e;
   --primary-container: #ff506f;
   --on-primary-container: #590018;
-  --secondary-container: #822938;
-  --on-secondary-container: #ff9da6;
+  --secondary-container: #4b232b;
+  --on-secondary-container: #ffdadb;
 
   /* Emerald Tertiary (Live TV & Confirmation) */
   --tertiary: #5bde8d;
