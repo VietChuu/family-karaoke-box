@@ -139,7 +139,7 @@ function getPersistedRoom(roomId) {
 // Network & URL Helpers (LAN + Cloud HTTPS Reverse Proxy)
 // ---------------------------------------------------------------------------
 const VIRTUAL_IFACE_RE = /(loopback|vethernet|wsl|virtualbox|vmware|docker|hyper-v|tailscale|zerotier|warp|cloudflare|bluetooth|tap|tun|nordlynx|hamachi)/i;
-const TV_UA_RE = /(android.*tv|googletv|browsehere|tvbro|tv bro|web0s|webos|tizen|smart-?tv|bravia|tcl|aftb|aftt|aftm|afts|crkey)/i;
+const TV_UA_RE = /(android.*tv|googletv|browsehere|tvbro|tv bro|web0s|webos|netcast|lge|lg browser|large screen|webappmanager|tizen|smart-?tv|bravia|tcl|vidaa|hbbtv|viera|opera tv|cobalt|aftb|aftt|aftm|afts|crkey)/i;
 
 function getLanAddresses() {
   const ifaces = os.networkInterfaces();
@@ -900,7 +900,8 @@ app.get('/healthz', (_req, res) => {
 });
 
 app.get('/', (req, res) => {
-  if (isTvUserAgent(req)) {
+  // On Cloud (Render), always serve the TV player at root so LG/Samsung/Android Boxes never land on PC dashboard
+  if (IS_CLOUD || isTvUserAgent(req)) {
     return res.sendFile(path.join(PUBLIC_DIR, 'tv.html'));
   }
   return res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
